@@ -1,0 +1,143 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import { ChevronRight, Headphones, MessageSquare } from "lucide-react";
+
+import type { HelpTopicSlug } from "@/lib/help-data";
+import {
+  getRequestSummary,
+  HELP_TOPICS,
+  OTHER_CONTACT_WAYS,
+} from "@/lib/help-data";
+import { cn } from "@/lib/utils";
+
+export const HelpTopicsAside = React.memo(function HelpTopicsAside({
+  activeSlug,
+}: {
+  activeSlug?: HelpTopicSlug;
+}) {
+  return (
+    <div className="rounded-[20px] border border-neutral-border bg-neutral-white p-4">
+      <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-placeholder">
+        Help topics
+      </p>
+      <ul className="mt-3 space-y-1">
+        {HELP_TOPICS.map((topic) => {
+          const active = topic.slug === activeSlug;
+          const Icon = topic.icon;
+          return (
+            <li key={topic.slug}>
+              <Link
+                href={`/help/topics/${topic.slug}`}
+                className={cn(
+                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                  active
+                    ? "bg-primary-50 text-primary-700"
+                    : "text-neutral-dark hover:bg-neutral-surface"
+                )}
+              >
+                <span
+                  className={cn(
+                    "inline-flex size-8 shrink-0 items-center justify-center rounded-lg",
+                    topic.iconBg
+                  )}
+                >
+                  <Icon className={cn("size-4", topic.iconColor)} />
+                </span>
+                <span className="min-w-0 flex-1 truncate">{topic.title}</span>
+                {active ? (
+                  <ChevronRight className="size-4 shrink-0 text-primary-500" />
+                ) : null}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+});
+
+export const HelpMyRequestsCard = React.memo(function HelpMyRequestsCard() {
+  const { open, resolved } = getRequestSummary();
+  return (
+    <Link
+      href="/help/requests"
+      className="mt-4 flex items-center gap-3 rounded-[20px] border border-neutral-border bg-neutral-white p-4 transition-colors hover:bg-neutral-surface/40"
+    >
+      <span className="inline-flex size-10 items-center justify-center rounded-xl bg-primary-50 text-primary-600">
+        <MessageSquare className="size-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-bold text-neutral-black">
+          My Requests
+        </span>
+        <span className="text-xs text-neutral-secondary">
+          {open} open · {resolved} resolved
+        </span>
+      </span>
+      <ChevronRight className="size-4 text-neutral-placeholder" />
+    </Link>
+  );
+});
+
+export const HelpContactAside = React.memo(function HelpContactAside() {
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="rounded-[20px] border border-neutral-border bg-neutral-white p-4">
+        <p className="text-sm font-bold text-neutral-black">
+          Other ways to reach us
+        </p>
+        <ul className="mt-3 space-y-2">
+          {OTHER_CONTACT_WAYS.map((way) => {
+            const inner = (
+              <>
+                <span
+                  className={cn(
+                    "inline-flex size-10 shrink-0 items-center justify-center rounded-xl",
+                    way.iconBg
+                  )}
+                >
+                  <Headphones className={cn("size-4", way.iconColor)} />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-semibold">{way.label}</span>
+                  <span className="text-xs text-neutral-secondary">{way.sub}</span>
+                </span>
+                <ChevronRight className="size-4 text-neutral-placeholder" />
+              </>
+            );
+            return (
+              <li key={way.label}>
+                {"href" in way && way.href ? (
+                  <Link
+                    href={way.href}
+                    className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-neutral-surface"
+                  >
+                    {inner}
+                  </Link>
+                ) : (
+                  <button
+                    type="button"
+                    className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-neutral-surface"
+                  >
+                    {inner}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <div className="flex gap-3 rounded-[20px] border border-emerald-200 bg-emerald-50/80 p-4 text-sm text-emerald-900">
+        <span className="text-lg" aria-hidden>
+          ⏱
+        </span>
+        <p>
+          We usually reply within 24 hours. You&apos;ll get updates by email
+          and in-app.
+        </p>
+      </div>
+    </div>
+  );
+});

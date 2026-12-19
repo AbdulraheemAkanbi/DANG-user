@@ -2,26 +2,201 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
+@layer base {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    /* Brand — Primary */
+    --primary-50: #f0effe;
+    --primary-100: #dedcfd;
+    --primary-200: #c2bffb;
+    --primary-300: #9b98ec;
+    --primary-400: #817ce6;
+    --primary-500: #6660e0;
+    --primary-600: #524dc9;
+    --primary-700: #413daf;
+    --primary-800: #332f8a;
+    --primary-900: #232060;
+
+    /* Brand — Secondary */
+    --secondary-50: #fff0ec;
+    --secondary-100: #fcddd4;
+    --secondary-200: #f5a88f;
+    --secondary-400: #eb7b5e;
+    --secondary-500: #e0613c;
+    --secondary-700: #9e3e28;
+
+    /* Brand — Tertiary */
+    --tertiary-50: #e6f5f0;
+    --tertiary-100: #b0dfd0;
+    --tertiary-400: #3eaa88;
+    --tertiary-600: #2b8a6e;
+    --tertiary-800: #1e6b52;
+
+    /* Brand — Neutral */
+    --neutral-white: #fafaf7;
+    --neutral-background: #f5f4f0;
+    --neutral-surface: #eeecea;
+    --neutral-border: #e5e3d0;
+    --neutral-muted: #c5c2ba;
+    --neutral-placeholder: #8a8680;
+    --neutral-secondary: #6b6662;
+    --neutral-dark: #3a3835;
+    --neutral-black: #1a1a1a;
+
+    /* Brand — Semantic */
+    --success-bg: #e6f5ec;
+    --success: #2b8a6e;
+    --error-bg: #fff0f0;
+    --error: #c43e3e;
+    --warning-bg: #fff6e6;
+    --warning: #d4970a;
+    --info-bg: #e8f2ff;
+    --info: #2a6cb6;
+
+    /*
+      Typography — Satoshi auth heading scale (mobile → desktop via clamp)
+      Mobile mins follow Welcome to DANG ratio (34px → 25px).
+      display-lg: 28 → 38
+      h1: 26 → 36
+      h2: 25 → 34
+      h3: 24 → 32
+    */
+    --text-display-lg: clamp(1.75rem, 1.35rem + 2vw, 2.375rem); /* 28 → 38 */
+    --text-h1: clamp(1.625rem, 1.3rem + 1.7vw, 2.25rem); /* 26 → 36 */
+    --text-h2: clamp(1.5625rem, 1.25rem + 1.5vw, 2.125rem); /* 25 → 34 */
+    --text-h3: clamp(1.5rem, 1.2rem + 1.3vw, 2rem); /* 24 → 32 */
+    --text-body-lg: 1.125rem;
+    --text-body: 1rem;
+    --text-body-sm: 0.875rem;
+    --text-caption: 0.75rem;
+    --text-label: 0.875rem;
+    --text-overline: 0.6875rem;
+
+    --leading-display: 1.15;
+    --leading-heading: 1.2;
+    --leading-body: 1.5;
+    --tracking-display: -0.02em;
+    --tracking-overline: 0.12em;
+
+    /* shadcn token bridge */
+    --background: var(--neutral-background);
+    --foreground: var(--neutral-black);
+    --card: var(--neutral-white);
+    --card-foreground: var(--neutral-black);
+    --popover: var(--neutral-white);
+    --popover-foreground: var(--neutral-black);
+    --primary: var(--neutral-black);
+    --primary-foreground: var(--neutral-white);
+    --secondary: var(--neutral-surface);
+    --secondary-foreground: var(--neutral-black);
+    --muted: var(--neutral-surface);
+    --muted-foreground: var(--neutral-secondary);
+    --accent: var(--primary-50);
+    --accent-foreground: var(--primary-700);
+    --destructive: var(--error);
+    --destructive-foreground: var(--neutral-white);
+    --border: var(--neutral-border);
+    --input: var(--neutral-border);
+    --ring: var(--primary-500);
+    --radius: 0.75rem;
   }
 }
 
-body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background font-sans text-body text-foreground antialiased;
+  }
 }
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
+@layer components {
+  .text-display-lg {
+    font-size: var(--text-display-lg);
+    font-weight: 700;
+    line-height: var(--leading-display);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .text-h1 {
+    font-size: var(--text-h1);
+    font-weight: 700;
+    line-height: var(--leading-heading);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .text-h2 {
+    font-size: var(--text-h2);
+    font-weight: 700;
+    line-height: var(--leading-heading);
+    letter-spacing: var(--tracking-display);
+  }
+
+  .text-h3 {
+    font-size: var(--text-h3);
+    font-weight: 700;
+    line-height: var(--leading-heading);
+  }
+
+  .text-body-lg {
+    font-size: var(--text-body-lg);
+    line-height: var(--leading-body);
+  }
+
+  .text-body {
+    font-size: var(--text-body);
+    line-height: var(--leading-body);
+  }
+
+  .text-body-sm {
+    font-size: var(--text-body-sm);
+    line-height: var(--leading-body);
+  }
+
+  .text-caption {
+    font-size: var(--text-caption);
+    line-height: var(--leading-body);
+  }
+
+  .text-label {
+    font-size: var(--text-label);
+    line-height: var(--leading-body);
+  }
+
+  .text-overline {
+    font-size: var(--text-overline);
+    line-height: var(--leading-body);
+    letter-spacing: var(--tracking-overline);
+    text-transform: uppercase;
+  }
+
+  /** Figma surface — border, radius, shadow (padding/gap per component) */
+  .dang-surface {
+    border: 1px solid #0e0e140e;
+    border-radius: 20px;
+    box-shadow:
+      0 1px 3px 0 #0e0e140d,
+      0 10px 26px 0 #0e0e140e;
+  }
+
+  .dang-follow-outline {
+    border: 1.4px solid #6660e0;
+  }
+
+  .hub-section-title {
+    font-size: 20px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.5px;
+    color: #0e0e14;
+  }
+
+  .tiptap-post-body p.is-editor-empty:first-child::before {
+    color: var(--neutral-placeholder);
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
   }
 }

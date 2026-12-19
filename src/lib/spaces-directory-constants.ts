@@ -1,0 +1,1 @@
+export const DISCOVER_CHIP_ALL = "All";

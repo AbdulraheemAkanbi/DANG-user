@@ -1,0 +1,240 @@
+"use client";
+
+import * as React from "react";
+import Link from "next/link";
+import {
+  MoreHorizontal,
+  Phone,
+  Search,
+  Video,
+} from "lucide-react";
+
+import { useChatUi } from "@/components/chat/chat-context";
+import { Avatar } from "@/components/ui/avatar";
+import {
+  Popover,
+  PopoverClose,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import type { GroupThread, PersonalThread } from "@/lib/chat-data";
+import { cn } from "@/lib/utils";
+
+type PersonalHeaderProps = {
+  thread: PersonalThread;
+  infoHref: string;
+  onAudioCall?: () => void;
+  onVideoCall?: () => void;
+};
+
+export const ChatPersonalHeader = React.memo(function ChatPersonalHeader({
+  thread,
+  infoHref,
+  onAudioCall,
+  onVideoCall,
+}: PersonalHeaderProps) {
+  return (
+    <header className="flex items-center justify-between gap-3 border-b border-neutral-border px-4 py-3">
+      <Link href={infoHref} className="flex min-w-0 items-center gap-3">
+        <Avatar
+          initials={thread.initials}
+          color={thread.color}
+          src={thread.avatarUrl}
+          size="md"
+        />
+        <div className="min-w-0">
+          <p className="truncate font-bold text-neutral-black">{thread.name}</p>
+          {thread.online ? (
+            <p className="text-xs text-emerald-600">Online</p>
+          ) : null}
+        </div>
+      </Link>
+      <HeaderActions
+        personal
+        infoHref={infoHref}
+        onAudioCall={onAudioCall}
+        onVideoCall={onVideoCall}
+      />
+    </header>
+  );
+});
+
+type GroupHeaderProps = {
+  thread: GroupThread;
+  onAudioCall?: () => void;
+  onVideoCall?: () => void;
+};
+
+export const ChatGroupHeader = React.memo(function ChatGroupHeader({
+  thread,
+  onAudioCall,
+  onVideoCall,
+}: GroupHeaderProps) {
+  const { setRightPanel } = useChatUi();
+
+  return (
+    <header className="flex items-center justify-between gap-3 border-b border-neutral-border px-4 py-3">
+      <button
+        type="button"
+        onClick={() => setRightPanel("group-info")}
+        className="flex min-w-0 items-center gap-3 text-left"
+      >
+        <Avatar initials="IC" color="#817CE6" size="md" />
+        <div className="min-w-0">
+          <p className="flex flex-wrap items-center gap-2">
+            <span className="font-bold">{thread.name}</span>
+            {thread.private ? (
+              <span className="rounded-full bg-orange-100 px-2 py-0.5 text-[10px] font-bold text-orange-700">
+                Private
+              </span>
+            ) : null}
+          </p>
+          <p className="text-xs text-neutral-secondary">
+            {thread.memberCount} People ·{" "}
+            <span className="text-emerald-600">{thread.activeCount} Active</span>
+          </p>
+        </div>
+      </button>
+      <HeaderActions
+        group
+        circleId={thread.id}
+        onAudioCall={onAudioCall}
+        onVideoCall={onVideoCall}
+      />
+    </header>
+  );
+});
+
+const HeaderActions = React.memo(function HeaderActions({
+  personal,
+  group,
+  infoHref,
+  circleId,
+  onAudioCall,
+  onVideoCall,
+}: {
+  personal?: boolean;
+  group?: boolean;
+  infoHref?: string;
+  circleId?: string;
+  onAudioCall?: () => void;
+  onVideoCall?: () => void;
+}) {
+  const { setRightPanel } = useChatUi();
+
+  return (
+    <div className="relative flex shrink-0 items-center gap-1">
+      <IconBtn icon={Search} label="Search" />
+      <IconBtn icon={Phone} label="Call" onClick={onAudioCall} />
+      <IconBtn icon={Video} label="Video" onClick={onVideoCall} />
+      <Popover>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className="inline-flex size-10 items-center justify-center rounded-full hover:bg-neutral-surface"
+            aria-label="More"
+          >
+            <MoreHorizontal className="size-5" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          align="end"
+          sideOffset={8}
+          className="w-52 rounded-2xl border-neutral-border p-2 shadow-[0_8px_30px_rgba(26,26,26,0.12)]"
+        >
+          <ul>
+            {personal ? (
+              <>
+                <MenuItem href={infoHref!} label="View info" />
+                <MenuItem label="Search in chat" />
+                <MenuItem label="Starred messages" />
+                <MenuItem label="Delete chat" danger />
+              </>
+            ) : null}
+            {group ? (
+              <>
+                <MenuItem
+                  label="Group info"
+                  onClick={() => setRightPanel("group-info")}
+                />
+                <MenuItem
+                  href={`/circles/${circleId}/info`}
+                  label="Group info page"
+                />
+                <MenuItem
+                  href={`/circles/${circleId}/media`}
+                  label="Shared media"
+                />
+                <MenuItem label="Mute notifications" />
+                <MenuItem label="Pinned messages" />
+                <MenuItem label="Report circle" danger />
+                <MenuItem label="Leave circle" danger />
+              </>
+            ) : null}
+          </ul>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+});
+
+function IconBtn({
+  icon: Icon,
+  label,
+  onClick,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      disabled={!onClick}
+      onClick={onClick}
+      className="inline-flex size-10 items-center justify-center rounded-full hover:bg-neutral-surface disabled:opacity-40"
+      aria-label={label}
+    >
+      <Icon className="size-5" />
+    </button>
+  );
+}
+
+function MenuItem({
+  label,
+  href,
+  danger,
+  onClick,
+}: {
+  label: string;
+  href?: string;
+  onClick?: () => void;
+  danger?: boolean;
+}) {
+  const className = cn(
+    "block w-full rounded-xl px-3 py-2 text-left text-sm",
+    danger ? "text-rose-600 hover:bg-rose-50" : "hover:bg-neutral-surface"
+  );
+
+  if (href) {
+    return (
+      <li>
+        <PopoverClose asChild>
+          <Link href={href} className={className}>
+            {label}
+          </Link>
+        </PopoverClose>
+      </li>
+    );
+  }
+
+  return (
+    <li>
+      <PopoverClose asChild>
+        <button type="button" className={className} onClick={onClick}>
+          {label}
+        </button>
+      </PopoverClose>
+    </li>
+  );
+}

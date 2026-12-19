@@ -1,0 +1,231 @@
+'use client'
+
+import * as React from 'react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import {
+  ArrowLeft,
+  ChevronRight,
+  Flag,
+  Phone,
+  Search,
+  User,
+  Video,
+  VolumeX,
+} from 'lucide-react'
+
+import {
+  useJoinChatCallMutation,
+  useStartChatCallMutation,
+} from '@/app/(app)/chat/api-requests'
+import { useChatStream } from '@/components/chat/chat-stream-provider'
+import { Avatar } from '@/components/ui/avatar'
+import { Button } from '@/components/ui/button'
+import { getApiErrorMessage } from '@/lib/api-error'
+import {
+  channelAvatarMeta,
+  channelDisplaySubtitle,
+  channelDisplayTitle,
+} from '@/lib/chat/channel-display'
+import {
+  chatCallPath,
+  chatThreadPath,
+  type ChatChannelRef,
+} from '@/lib/chat/channel-route'
+import { toast } from 'sonner'
+
+export function ContactInfoConnected({
+  channelRef,
+}: {
+  channelRef: ChatChannelRef
+}) {
+  const router = useRouter()
+  const { client, userId } = useChatStream()
+  const [title, setTitle] = React.useState('Contact')
+  const [subtitle, setSubtitle] = React.useState('')
+  const [initials, setInitials] = React.useState('?')
+  const [color, setColor] = React.useState('#817CE6')
+
+  const startCall = useStartChatCallMutation()
+  const joinCall = useJoinChatCallMutation()
+
+  React.useEffect(() => {
+    if (!client || !userId) return
+    const ch = client.channel(channelRef.type, channelRef.id)
+    ch.watch()
+      .then(() => {
+        setTitle(channelDisplayTitle(ch))
+        setSubtitle(channelDisplaySubtitle(ch, userId))
+        const meta = channelAvatarMeta(ch, userId)
+        setInitials(meta.initials)
+        setColor(meta.color)
+      })
+      .catch(() => {})
+    return () => {
+      ch.stopWatching().catch(() => {})
+    }
+  }, [channelRef.id, channelRef.type, client, userId])
+
+  const beginCall = async (mode: 'audio' | 'video') => {
+    try {
+      let creds = await startCall.mutateAsync(channelRef.id)
+      if (!creds.roomUrl) creds = await joinCall.mutateAsync(channelRef.id)
+      if (!creds.roomUrl) {
+        toast.error('Could not start call')
+        return
+      }
+      router.push(chatCallPath(channelRef, mode))
+    } catch (err) {
+      toast.error(getApiErrorMessage(err, 'Call failed'))
+    }
+  }
+
+  const actions = [
+    { label: 'Profile', icon: User, href: '#' },
+    { label: 'Search', icon: Search, href: chatThreadPath(channelRef) },
+    { label: 'Mute', icon: VolumeX, href: '#' },
+    {
+      label: 'Call history',
+      icon: Phone,
+      href: `/chat/calls?channelId=${encodeURIComponent(channelRef.id)}`,
+    },
+    {
+      label: 'Video call',
+      icon: Video,
+      onClick: () => void beginCall('video'),
+    },
+  ]
+
+  return (
+    <div className="min-h-full bg-neutral-background pb-12">
+      <div className="flex items-start gap-3 px-4 pt-4">
+        <Link
+          href={chatThreadPath(channelRef)}
+          className="inline-flex size-10 items-center justify-center rounded-full border border-neutral-border bg-neutral-white"
+        >
+          <ArrowLeft className="size-5" />
+        </Link>
+        <div>
+          <h1 className="text-xl font-bold">Contact info</h1>
+          <p className="text-sm text-neutral-secondary">
+            Profile, shared media and privacy for this chat.
+          </p>
+        </div>
+      </div>
+
+      <div className="mx-auto mt-6 max-w-3xl px-4">
+        <div className="rounded-[20px] border border-neutral-border bg-neutral-white p-6 text-center shadow-sm">
+          <Avatar initials={initials} color={color} size="xl" />
+          <h2 className="mt-4 text-xl font-bold">{title}</h2>
+          <p className="text-sm text-neutral-secondary">{subtitle}</p>
+          <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-5">
+            {actions.map((action) => {
+              const Icon = action.icon
+              const inner = (
+                <>
+                  <Icon className="mx-auto size-5 text-primary-600" />
+                  <span className="mt-2 block text-[10px] font-bold text-primary-700">
+                    {action.label}
+                  </span>
+                </>
+              )
+              if (action.onClick) {
+                return (
+                  <button
+                    key={action.label}
+                    type="button"
+                    onClick={action.onClick}
+                    className="rounded-2xl bg-primary-50 py-3"
+                  >
+                    {inner}
+                  </button>
+                )
+              }
+              return (
+                <Link
+                  key={action.label}
+                  href={action.href ?? '#'}
+                  className="rounded-2xl bg-primary-50 py-3"
+                >
+                  {inner}
+                </Link>
+              )
+            })}
+          </div>
+        </div>
+
+        <MediaSection className="mt-6" />
+
+        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <section className="rounded-[20px] border border-neutral-border bg-neutral-white p-4">
+            <p className="text-xs font-bold uppercase text-neutral-secondary">
+              Chat settings
+            </p>
+            <Link
+              href="/chat/settings"
+              className="mt-3 flex items-center justify-between py-2 text-sm font-semibold"
+            >
+              Wallpaper, notifications
+              <ChevronRight className="size-4 text-neutral-placeholder" />
+            </Link>
+          </section>
+          <section className="rounded-[20px] border border-neutral-border bg-neutral-white p-4">
+            <p className="text-xs font-bold uppercase text-neutral-secondary">
+              Account actions
+            </p>
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-3 w-full rounded-full border-amber-200 text-amber-800"
+            >
+              Block
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              className="mt-2 w-full rounded-full border-rose-200 text-rose-700"
+            >
+              <Flag className="mr-2 size-4" />
+              Report
+            </Button>
+          </section>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function MediaSection({ className }: { className?: string }) {
+  const rows = [
+    { label: 'Gallery', meta: '—', tone: 'bg-primary-50' },
+    { label: 'Docs', meta: '—', tone: 'bg-orange-50' },
+    { label: 'Links', meta: '—', tone: 'bg-sky-50' },
+  ]
+  return (
+    <section
+      className={`overflow-hidden rounded-[20px] border border-neutral-border bg-neutral-white ${className ?? ''}`}
+    >
+      <p className="border-b border-neutral-border px-4 py-3 text-xs font-bold uppercase text-neutral-secondary">
+        Media
+      </p>
+      {rows.map((r) => (
+        <button
+          key={r.label}
+          type="button"
+          className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-neutral-surface"
+        >
+          <span
+            className={`flex size-10 items-center justify-center rounded-xl ${r.tone} text-xs font-bold`}
+          >
+            •
+          </span>
+          <span className="flex-1">
+            <span className="block font-bold">{r.label}</span>
+            <span className="text-xs text-neutral-secondary">{r.meta}</span>
+          </span>
+          <ChevronRight className="size-4 text-neutral-placeholder" />
+        </button>
+      ))}
+    </section>
+  )
+}
