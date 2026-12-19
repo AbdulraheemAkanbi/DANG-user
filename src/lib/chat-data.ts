@@ -32,6 +32,12 @@ export type GroupThread = {
 
 export type MessageReaction = { emoji: string; count: number };
 
+export type ChatMediaItem = {
+  url: string;
+  mediaType: "image" | "video" | "file";
+  title?: string;
+};
+
 export type ChatMessage =
   | {
       id: string;
@@ -67,9 +73,11 @@ export type ChatMessage =
     }
   | {
       id: string;
-      kind: "voice-note-out";
+      kind: "voice-note-out" | "voice-note-in";
       time: string;
       duration: string;
+      url: string;
+      receipt?: "sent" | "read";
     }
   | {
       id: string;
@@ -100,6 +108,18 @@ export type ChatMessage =
       outbound: boolean;
       parsed: ParsedDangLink;
       preview?: DangLinkPreview;
+      receipt?: "sent" | "read";
+    }
+  | {
+      id: string;
+      kind: "media-out" | "media-in";
+      time: string;
+      mediaType: "image" | "video" | "file";
+      url: string;
+      title?: string;
+      /** All attachments on this message (multi-image upload, etc.). */
+      mediaItems?: ChatMediaItem[];
+      caption?: string;
       receipt?: "sent" | "read";
     }
   | {
@@ -221,6 +241,7 @@ export const PERSONAL_MESSAGES: Record<string, ChatMessage[]> = {
       kind: "voice-note-out",
       time: "11:30",
       duration: "02:12",
+      url: "",
     },
     {
       id: "m5",

@@ -19,7 +19,13 @@ export const ChatLinkPreviewMessage = React.memo(function ChatLinkPreviewMessage
 
   if (!preview && query.isError) {
     return (
-      <p className={message.outbound ? 'text-right text-sm text-primary-600' : 'text-sm text-primary-600'}>
+      <p
+        className={
+          message.outbound
+            ? 'text-right text-sm text-primary-600'
+            : 'text-sm text-neutral-secondary'
+        }
+      >
         <a href={message.parsed.path} className="underline">
           {message.parsed.originalUrl}
         </a>

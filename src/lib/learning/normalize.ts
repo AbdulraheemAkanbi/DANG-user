@@ -111,6 +111,31 @@ function formatDurationFromSeconds(seconds: number): string | undefined {
   return formatDurationMinutes(Math.ceil(seconds / 60))
 }
 
+function rowHasMemberAccessFields(...rows: Record<string, unknown>[]): boolean {
+  const keys = ['isEnrolled', 'isPaid', 'accessEnded', 'percentComplete'] as const
+  return rows.some((row) => keys.some((k) => k in row))
+}
+
+/** Member course payloads: `isPaid` = user purchased access; not merely "paid course". */
+function learnerHasCourseAccess(
+  row: Record<string, unknown>,
+  courseRow: Record<string, unknown>,
+): boolean {
+  if (!rowHasMemberAccessFields(row, courseRow)) return false
+  if (pickBool(row.accessEnded, courseRow.accessEnded)) return false
+  if (
+    pickBool(
+      row.isEnrolled,
+      row.enrolled,
+      courseRow.isEnrolled,
+      courseRow.enrolled,
+    )
+  ) {
+    return true
+  }
+  return pickBool(row.isPaid, courseRow.isPaid)
+}
+
 function coursePricing(row: Record<string, unknown>): CoursePricing {
   const minTier = pickString(row.minTier, row.accessTier).toUpperCase()
   if (minTier && minTier !== 'FREE') return 'premium'
@@ -169,7 +194,10 @@ function normalizeLessonSummary(
     ?? (durationMin > 0 ? formatDurationMinutes(durationMin) : undefined)
     ?? (pickString(row.duration) || undefined)
   const type = pickString(row.type, row.lessonType).toUpperCase()
-  const isLive = pickBool(row.isLive, row.live) || type.includes('LIVE')
+  const isLive =
+    pickBool(row.isLiveSession, row.isLive, row.live) || type.includes('LIVE')
+  const scheduledFor =
+    pickString(row.scheduledFor, row.scheduledAt) || null
   const completed =
     pickBool(row.completed, row.isCompleted)
     || (ctx?.completedIds?.has(id) ?? false)
@@ -186,6 +214,7 @@ function normalizeLessonSummary(
       || (Array.isArray(row.resources) && row.resources.length > 0),
     type,
     isLive,
+    scheduledFor,
   }
 }
 
@@ -245,6 +274,9 @@ export function normalizeCourseListItem(
   const title = pickString(courseRow.title, row.title) || 'Course'
   const category =
     pickString(courseRow.category, row.category) || 'General'
+
+  const courseRowRec = courseRow
+  const rowRec = row
   const instructor =
     pickString(
       courseRow.instructorName,
@@ -254,8 +286,9 @@ export function normalizeCourseListItem(
   const modules = normalizeModules(courseRow)
   const lessonCount =
     pickNumber(
-      courseRow.lessonCount,
       courseRow.totalLessons,
+      row.totalLessons,
+      courseRow.lessonCount,
       row.lessonCount,
     ) || countLessons(modules) || pickNumber(courseRow.lessonsCount)
   const durationMinutes = pickNumber(
@@ -290,6 +323,8 @@ export function normalizeCourseListItem(
     )
   const progressRaw = pickFiniteNumber(
     enrollmentMeta?.progress,
+    row.percentComplete,
+    courseRow.percentComplete,
     row.progress,
     row.progressPercent,
     courseRow.progress,
@@ -299,13 +334,31 @@ export function normalizeCourseListItem(
     progressRaw != null && progressRaw >= 0
       ? Math.min(100, Math.round(progressRaw))
       : undefined
-  const enrollmentId =
+  let enrollmentId =
     pickString(
       enrollmentMeta?.enrollmentId,
       row.enrollmentId,
-      row.id,
       courseRow.enrollmentId,
+      asRecord(row.enrollment)?.id,
     ) || null
+
+  if (!enrollmentId && asRecord(row.course)) {
+    const enrollmentRowId = pickString(row.id)
+    if (enrollmentRowId && enrollmentRowId !== id) {
+      enrollmentId = enrollmentRowId
+    }
+  }
+
+  if (enrollmentId === id) enrollmentId = null
+
+  const accessEnded = pickBool(rowRec.accessEnded, courseRowRec.accessEnded)
+  const memberAccess = learnerHasCourseAccess(rowRec, courseRowRec)
+  const enrolledResolved =
+    !accessEnded
+    && (enrolled === true
+      || Boolean(enrollmentMeta?.enrolled)
+      || Boolean(enrollmentId)
+      || memberAccess)
 
   return {
     id,
@@ -320,9 +373,9 @@ export function normalizeCourseListItem(
     priceLabel,
     pricing,
     progress,
-    enrolled: enrolled || Boolean(enrollmentId),
+    enrolled: enrolledResolved,
     thumbnailUrl,
-    enrollmentId: enrollmentId && enrolled ? enrollmentId : enrollmentId,
+    enrollmentId: enrolledResolved ? enrollmentId : null,
   }
 }
 
@@ -335,12 +388,22 @@ export function normalizeCourseDetail(
   const listItem = normalizeCourseListItem(body)
   if (!listItem) return null
 
-  const enrollmentId =
+  let enrollmentId =
     pickString(
       body.enrollmentId,
       asRecord(body.enrollment)?.id,
       body.enrollment_id,
-    ) || listItem.enrollmentId || null
+    ) || null
+
+  if (
+    !enrollmentId
+    && listItem.enrollmentId
+    && listItem.enrollmentId !== listItem.id
+  ) {
+    enrollmentId = listItem.enrollmentId
+  }
+
+  if (enrollmentId === listItem.id) enrollmentId = null
   const completedLessonIds = new Set<string>()
   const completedRaw = body.completedLessonIds ?? body.completedLessons
   if (Array.isArray(completedRaw)) {
@@ -356,7 +419,8 @@ export function normalizeCourseDetail(
     currentLessonId,
   })
   const moduleCount =
-    pickNumber(body.moduleCount, body.modulesCount) || modules.length
+    pickNumber(body.totalModules, body.moduleCount, body.modulesCount)
+    || modules.length
   const lessonCount = listItem.lessonCount || countLessons(modules)
   const durationMinutes = pickNumber(body.durationMinutes)
   const studyTime =
@@ -401,7 +465,29 @@ export function normalizeCourseDetail(
     instructorAvatarUrl,
     certificateEnabled: pickBool(body.certificateEnabled, body.hasCertificate),
     currency,
-    enrolled: listItem.enrolled || Boolean(enrollmentId),
+    enrolled:
+      !pickBool(body.accessEnded)
+      && (pickBool(body.isEnrolled, body.enrolled)
+        || pickBool(body.isPaid)
+        || listItem.enrolled === true
+        || Boolean(enrollmentId)),
+    progress:
+      pickFiniteNumber(
+        body.percentComplete,
+        body.progressPercent,
+        listItem.progress,
+      ) != null
+        ? Math.min(
+            100,
+            Math.round(
+              pickFiniteNumber(
+                body.percentComplete,
+                body.progressPercent,
+                listItem.progress,
+              )!,
+            ),
+          )
+        : listItem.progress,
     enrollmentId,
   }
 
@@ -542,9 +628,17 @@ export function normalizeLessonDetail(raw: unknown): LessonDetail | null {
   const id = pickString(body.id)
   if (!id) return null
   const title = pickString(body.title) || 'Lesson'
+  const lessonType = pickString(body.type, body.lessonType).toUpperCase() || 'TEXT'
   const content = pickString(body.content, body.body, body.text) || ''
+  const recording = asRecord(body.recording)
   const videoUrl =
-    pickString(body.videoUrl, body.playbackUrl, body.streamUrl) || null
+    pickString(
+      body.videoUrl,
+      body.playbackUrl,
+      body.streamUrl,
+      recording?.url,
+      recording?.playbackUrl,
+    ) || null
   const completed = pickBool(body.completed, body.isCompleted)
   const positionSeconds = pickNumber(body.positionSeconds, body.lastPositionSeconds)
   const courseId = pickString(body.courseId, asRecord(body.course)?.id) || null
@@ -568,6 +662,7 @@ export function normalizeLessonDetail(raw: unknown): LessonDetail | null {
   return {
     id,
     title,
+    lessonType,
     content,
     videoUrl,
     resources,
@@ -659,6 +754,24 @@ export function normalizeCertificate(raw: unknown): CourseCertificate | null {
     verifyCode: pickString(body.verifyCode, body.code) || null,
     recipientName:
       pickString(body.recipientName, body.memberName, body.holderName) || null,
+    courseDescription:
+      pickString(
+        body.courseDescription,
+        body.description,
+        asRecord(body.course)?.about,
+      ) || null,
+    instructorName:
+      pickString(
+        body.instructorName,
+        body.instructor,
+        asRecord(body.course)?.instructorName,
+      ) || null,
+    imageUrl:
+      pickString(
+        body.imageUrl,
+        body.certificateImageUrl,
+        body.previewUrl,
+      ) || null,
   }
 }
 

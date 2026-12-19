@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { Award, Check, CloudDownload, Share2 } from "lucide-react";
+import * as Dialog from "@radix-ui/react-dialog";
+import { Award, Check, X } from "lucide-react";
 
 import {
   useBuyCourseMutation,
@@ -9,6 +10,8 @@ import {
   useMyCertificatesQuery,
   useCertificateDetailQuery,
 } from "@/app/(app)/learning/api-requests";
+import { CourseCertificateActions } from "@/components/learning/course-certificate-actions";
+import { CourseCertificateArt } from "@/components/learning/course-certificate-art";
 import { useLearningUi } from "@/components/learning/learning-context";
 import { Button } from "@/components/ui/button";
 import { Modal } from "@/components/ui/modal";
@@ -37,10 +40,6 @@ export function LearningModals({ course }: LearningModalsProps) {
   const [usePoints, setUsePoints] = React.useState(
     course.pointsPrice > 0,
   );
-  const [provider, setProvider] = React.useState<"PAYSTACK" | "FLUTTERWAVE">(
-    "PAYSTACK",
-  );
-
   const enrollMutation = useEnrollCourseMutation(course.id);
   const buyMutation = useBuyCourseMutation(course.id);
   const certificatesQuery = useMyCertificatesQuery();
@@ -80,7 +79,7 @@ export function LearningModals({ course }: LearningModalsProps) {
       return;
     }
     buyMutation.mutate(
-      { payWith: "MONEY", provider, method: "CARD" },
+      { payWith: "MONEY", provider: "PAYSTACK", method: "CARD" },
       {
         onSuccess: (result) => {
           if (result.checkoutUrl) {
@@ -99,12 +98,28 @@ export function LearningModals({ course }: LearningModalsProps) {
         open={enrollOpen}
         onOpenChange={setEnrollOpen}
         size="sm"
-        showClose
+        showClose={false}
+        className="max-w-[600px]"
       >
-        <p className="text-xs text-neutral-placeholder">Enroll in this course</p>
-        <h2 className="mt-1 text-lg font-bold text-neutral-black">
-          {course.title}
-        </h2>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <Dialog.Title className="text-2xl font-bold text-[#8E8E93]">
+              Enroll in this course
+            </Dialog.Title>
+            <p
+              className="mt-1 truncate text-2xl font-bold text-neutral-black"
+              title={course.title}
+            >
+              {course.title}
+            </p>
+          </div>
+          <Dialog.Close
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-neutral-muted transition-colors hover:bg-neutral-surface hover:text-neutral-black"
+            aria-label="Close"
+          >
+            <X className="size-4" />
+          </Dialog.Close>
+        </div>
         <div className="mt-4 rounded-xl border border-neutral-border p-4">
           <p className="text-sm font-bold text-neutral-black">
             What you&apos;ll learn
@@ -135,7 +150,7 @@ export function LearningModals({ course }: LearningModalsProps) {
             disabled={enrollMutation.isPending}
             onClick={handleEnrollConfirm}
           >
-            {isFree ? "Enroll now" : "Continue"}
+            Enroll now
           </Button>
         </div>
       </Modal>
@@ -196,21 +211,10 @@ export function LearningModals({ course }: LearningModalsProps) {
           />
         </div>
         {!usePoints || course.pointsPrice <= 0 ? (
-          <>
-            <p className="mt-4 text-sm font-bold">Select payment option</p>
-            <div className="mt-2 space-y-2">
-              <PaymentOption
-                name="Paystack"
-                selected={provider === "PAYSTACK"}
-                onSelect={() => setProvider("PAYSTACK")}
-              />
-              <PaymentOption
-                name="Flutterwave"
-                selected={provider === "FLUTTERWAVE"}
-                onSelect={() => setProvider("FLUTTERWAVE")}
-              />
-            </div>
-          </>
+          <p className="mt-4 text-sm text-neutral-secondary">
+            You&apos;ll complete checkout with{" "}
+            <span className="font-semibold text-neutral-black">Paystack</span>.
+          </p>
         ) : null}
         <div className="mt-6 flex justify-end gap-2">
           <Button
@@ -244,7 +248,7 @@ export function LearningModals({ course }: LearningModalsProps) {
         <p className="mt-3 text-[10px] font-bold uppercase tracking-wide text-primary-500">
           Course complete
         </p>
-        <h2 className="mt-1 text-xl font-bold">You did it! 🎉</h2>
+        <h2 className="mt-1 text-xl font-bold">You did it! 🥳</h2>
         <p className="mt-2 text-sm text-neutral-secondary">
           You&apos;ve completed <strong>{course.title}</strong>. Your progress has
           been saved.
@@ -256,7 +260,7 @@ export function LearningModals({ course }: LearningModalsProps) {
           </div>
           <div className="flex-1 py-3">
             <p className="text-lg font-bold">{course.studyTime}</p>
-            <p className="text-xs text-neutral-placeholder">Study time</p>
+            <p className="text-xs text-neutral-placeholder">Total time</p>
           </div>
         </div>
         <div className="mt-4 flex gap-2">
@@ -269,47 +273,26 @@ export function LearningModals({ course }: LearningModalsProps) {
         </div>
       </Modal>
 
-      <Modal open={certificateOpen} onOpenChange={setCertificateOpen} size="lg" title="Course Certificate">
-        <div className="aspect-[4/3] w-full rounded-xl border-4 border-primary-200 bg-gradient-to-br from-primary-50 to-white p-4 text-center">
-          <p className="text-lg font-bold">DANG!</p>
-          <p className="mt-2 text-xs uppercase tracking-widest">Certificate of completion</p>
-          <p className="mt-4 text-2xl font-bold">
-            {cert?.recipientName ?? "Certificate holder"}
-          </p>
-          <p className="mt-2 text-sm text-neutral-secondary">{course.title}</p>
-        </div>
-        <p className="mt-4 text-sm text-neutral-secondary">
-          Congratulations on successfully completing the course and earning your
-          certificate!
+      <Modal
+        open={certificateOpen}
+        onOpenChange={setCertificateOpen}
+        size="lg"
+        title="Course Certificate"
+        className="max-w-3xl"
+      >
+        <CourseCertificateArt course={course} certificate={cert} />
+        <p className="mt-4 text-center text-sm text-neutral-secondary">
+          Congratulations on successfully completing the{" "}
+          <span className="font-semibold text-neutral-black">
+            {course.title}
+          </span>{" "}
+          course and earning your certificate!
         </p>
-        <div className="mt-4 flex gap-2">
-          <Button
-            variant="outline"
-            className="flex-1 gap-2 rounded-full"
-            disabled={!cert?.verifyCode}
-            onClick={async () => {
-              if (!cert?.verifyCode) return;
-              const url = `${window.location.origin}/learning?verify=${encodeURIComponent(cert.verifyCode)}`;
-              await navigator.clipboard.writeText(url);
-            }}
-          >
-            <Share2 className="size-4" />
-            Copy verify link
-          </Button>
-          {cert?.downloadUrl ? (
-            <Button variant="brand" className="flex-1 gap-2 rounded-full" asChild>
-              <a href={cert.downloadUrl} target="_blank" rel="noopener noreferrer">
-                <CloudDownload className="size-4" />
-                Download
-              </a>
-            </Button>
-          ) : (
-            <Button variant="brand" className="flex-1 gap-2 rounded-full" disabled>
-              <CloudDownload className="size-4" />
-              Download
-            </Button>
-          )}
-        </div>
+        <CourseCertificateActions
+          cert={cert}
+          courseTitle={course.title}
+          className="mt-4"
+        />
       </Modal>
     </>
   );
@@ -334,32 +317,5 @@ function Row({
         {action}
       </div>
     </div>
-  );
-}
-
-function PaymentOption({
-  name,
-  selected,
-  onSelect,
-}: {
-  name: string;
-  selected: boolean;
-  onSelect: () => void;
-}) {
-  return (
-    <label className="flex cursor-pointer items-center justify-between rounded-xl border border-neutral-border px-4 py-3">
-      <span className="flex items-center gap-2 text-sm font-medium">
-        <span
-          className={cn(
-            "size-4 rounded-full border-2",
-            selected ? "border-primary-500 bg-primary-500" : "border-neutral-border"
-          )}
-        />
-        <button type="button" onClick={onSelect}>
-          {name}
-        </button>
-      </span>
-      <span className="text-[10px] text-neutral-placeholder">Visa · Mastercard</span>
-    </label>
   );
 }

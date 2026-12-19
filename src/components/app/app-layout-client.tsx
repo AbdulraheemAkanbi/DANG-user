@@ -7,7 +7,7 @@ import { usePathname } from "next/navigation";
 import { AppShell } from "@/components/app/app-shell";
 import { HistoryAsideConnected } from "@/components/history/history-aside-connected";
 import { HistoryUiProvider } from "@/components/history/history-context";
-import { LearningAsideConnected } from "@/components/learning/learning-aside-connected";
+import { LearningCourseModalsConnected } from "@/components/learning/learning-course-modals-connected";
 import { LearningUiProvider } from "@/components/learning/learning-context";
 import { ChallengesAsideConnected } from "@/components/challenges/challenges-aside-connected";
 import { ChallengesUiProvider } from "@/components/challenges/challenges-context";
@@ -123,13 +123,6 @@ export function AppLayoutClient({
   );
 
   const customAside = React.useMemo(() => {
-    if (isLearningCourseDetail) {
-      return (
-        <Suspense fallback={null}>
-          <LearningAsideConnected />
-        </Suspense>
-      );
-    }
     if (isChallengesRoute) {
       return (
         <Suspense fallback={null}>
@@ -184,7 +177,6 @@ export function AppLayoutClient({
   }, [
     isChallengesRoute,
     showLifestyleAside,
-    isLearningCourseDetail,
     isHistoryRoute,
     isNotificationsRoute,
     isSistersRoute,
@@ -194,8 +186,6 @@ export function AppLayoutClient({
     showEventsAside,
     postThreadId,
   ]);
-
-  const showLearningAside = isLearningCourseDetail;
 
   const shellGutter =
     isProfileRoute ||
@@ -222,7 +212,7 @@ export function AppLayoutClient({
         !isSpacesRoute &&
         !isCommunityRoute &&
         !isChatRoute &&
-        (!isLearningRoute || showLearningAside) &&
+        !isLearningRoute &&
         !isLearningLessonRoute &&
         (!isLifestyleRoute || showLifestyleAside) &&
         (!isHelpRoute || showHelpAside) &&
@@ -243,7 +233,7 @@ export function AppLayoutClient({
         isSettingsRoute
       }
       aside={customAside}
-      shellGutter={shellGutter && !isLearningLessonRoute}
+      shellGutter={shellGutter}
       showSidebar={!isLearningLessonRoute}
     >
       {children}
@@ -254,7 +244,16 @@ export function AppLayoutClient({
   if (isHistoryRoute) {
     content = <HistoryUiProvider>{shell}</HistoryUiProvider>;
   } else if (isLearningRoute) {
-    content = <LearningUiProvider>{shell}</LearningUiProvider>;
+    content = (
+      <LearningUiProvider>
+        {shell}
+        {isLearningCourseDetail || isLearningLessonRoute ? (
+          <Suspense fallback={null}>
+            <LearningCourseModalsConnected />
+          </Suspense>
+        ) : null}
+      </LearningUiProvider>
+    );
   } else if (isLifestyleRoute) {
     content = <LifestyleUiProvider>{shell}</LifestyleUiProvider>;
   } else if (isChallengesRoute) {

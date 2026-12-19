@@ -84,6 +84,8 @@ export const USER_MEMBER_SPACES = 'USER_MEMBER_SPACES'
 
 export const CHAT_TOKEN = 'CHAT_TOKEN'
 
+export const CHAT_CREATE_GROUP = 'CHAT_CREATE_GROUP'
+
 export const CHAT_CALLS = 'CHAT_CALLS'
 
 export const CHAT_DM = 'CHAT_DM'

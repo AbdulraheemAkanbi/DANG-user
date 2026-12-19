@@ -17,12 +17,13 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 import { PagePagination } from "@/components/ui/page-pagination";
 import { getApiErrorMessage } from "@/lib/api-error";
+import { filterCoursesByQuery, type LearningHubTab } from "@/lib/learning-data";
 import {
-  filterCoursesByCategory,
-  filterCoursesByQuery,
-  type LearningCategory,
-  type LearningHubTab,
-} from "@/lib/learning-data";
+  discoverChipToCategoryParam,
+  type LearningDiscoverChip,
+  type MyCoursesStatusChip,
+  myCoursesChipToStatusParam,
+} from "@/lib/learning/course-list-ui";
 import { lessonPath } from "@/lib/learning/normalize";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -31,8 +32,10 @@ const SEARCH_DEBOUNCE_MS = 400;
 
 export function LearningHubView() {
   const [tab, setTab] = React.useState<LearningHubTab>("discover");
-  const [category, setCategory] =
-    React.useState<LearningCategory>("All Categories");
+  const [discoverChip, setDiscoverChip] =
+    React.useState<LearningDiscoverChip>("All");
+  const [myStatusChip, setMyStatusChip] =
+    React.useState<MyCoursesStatusChip>("All");
   const [view, setView] = React.useState<LearningViewMode>("grid");
   const [query, setQuery] = React.useState("");
   const [debouncedQ, setDebouncedQ] = React.useState("");
@@ -51,12 +54,18 @@ export function LearningHubView() {
 
   React.useEffect(() => {
     setPage(1);
-  }, [category, tab]);
+  }, [discoverChip, myStatusChip, tab]);
 
   const hubQuery = useLearningHubQuery(tab, {
     page,
     pageSize,
+    category:
+      tab === "discover"
+        ? discoverChipToCategoryParam(discoverChip)
+        : undefined,
     q: tab === "discover" ? debouncedQ : undefined,
+    status:
+      tab === "my" ? myCoursesChipToStatusParam(myStatusChip) : undefined,
   });
 
   const continueQuery = useContinueWatchingQuery({
@@ -65,14 +74,11 @@ export function LearningHubView() {
 
   const courses = React.useMemo(() => {
     let list = hubQuery.data?.courses ?? [];
-    if (tab === "discover") {
-      list = filterCoursesByCategory(list, category);
-      if (!debouncedQ.trim()) {
-        list = filterCoursesByQuery(list, query);
-      }
+    if (tab === "my" && query.trim()) {
+      list = filterCoursesByQuery(list, query);
     }
     return list;
-  }, [hubQuery.data?.courses, tab, category, query, debouncedQ]);
+  }, [hubQuery.data?.courses, tab, query]);
 
   const totalPages = hubQuery.data?.totalPages ?? 1;
   const listPage = hubQuery.data?.page ?? page;
@@ -80,12 +86,14 @@ export function LearningHubView() {
   const continueItems = continueQuery.data ?? [];
 
   return (
-    <div className="min-h-full w-full bg-neutral-background pb-12">
+    <div className="min-h-full w-full bg-neutral-background px-4 pb-12 sm:px-6">
       <LearningHubHeader
         tab={tab}
         onTabChange={setTab}
-        category={category}
-        onCategoryChange={setCategory}
+        discoverChip={discoverChip}
+        onDiscoverChipChange={setDiscoverChip}
+        myStatusChip={myStatusChip}
+        onMyStatusChipChange={setMyStatusChip}
         view={view}
         onViewChange={setView}
         query={query}
@@ -112,9 +120,7 @@ export function LearningHubView() {
                   </p>
                 </div>
                 <Button variant="brand" size="sm" className="rounded-full" asChild>
-                  <Link
-                    href={lessonPath(item.courseId, item.lessonId)}
-                  >
+                  <Link href={lessonPath(item.courseId, item.lessonId)}>
                     Resume
                   </Link>
                 </Button>
@@ -130,7 +136,7 @@ export function LearningHubView() {
             {Array.from({ length: 6 }).map((_, i) => (
               <div
                 key={i}
-                className="dang-surface h-64 animate-pulse bg-neutral-white"
+                className="dang-surface h-[320px] animate-pulse bg-neutral-white"
               />
             ))}
           </div>
@@ -163,16 +169,21 @@ export function LearningHubView() {
             }
           />
         ) : view === "grid" ? (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 items-stretch gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {courses.map((course) => (
-              <CourseCard key={course.id} course={course} />
+              <CourseCard
+                key={course.id}
+                course={course}
+                hubTab={tab}
+                className="h-full"
+              />
             ))}
           </div>
         ) : (
           <ul className="space-y-3">
             {courses.map((course) => (
               <li key={course.id}>
-                <CourseListRow course={course} />
+                <CourseListRow course={course} hubTab={tab} />
               </li>
             ))}
           </ul>

@@ -41,6 +41,7 @@ export type CourseLesson = {
   downloadable?: boolean
   type?: string
   isLive?: boolean
+  scheduledFor?: string | null
 }
 
 export type CourseModule = {
@@ -94,6 +95,8 @@ export type CourseAsideVariant = 'overview' | 'progress' | 'complete'
 export type LessonDetail = {
   id: string
   title: string
+  /** API lesson type, e.g. TEXT, VIDEO */
+  lessonType: string
   content: string
   videoUrl: string | null
   resources: CourseResource[]
@@ -145,4 +148,7 @@ export type CourseCertificate = {
   downloadUrl: string | null
   verifyCode: string | null
   recipientName: string | null
+  courseDescription?: string | null
+  instructorName?: string | null
+  imageUrl?: string | null
 }

@@ -1,5 +1,5 @@
-import { CreateGroupStepTwo } from "@/components/chat/chat-subpages";
+import { CreateGroupWizard } from '@/components/chat/create-group-wizard'
 
 export default function CreateGroupMembersPage() {
-  return <CreateGroupStepTwo />;
+  return <CreateGroupWizard step={2} />
 }

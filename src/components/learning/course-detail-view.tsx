@@ -6,19 +6,22 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { AlertCircle, Check, ChevronDown, CloudDownload } from "lucide-react";
 
-import {
-  useCourseDetailQuery,
-  useJoinLiveSessionMutation,
-  useLessonLiveQuery,
-} from "@/app/(app)/learning/api-requests";
+import { useCourseDetailQuery } from "@/app/(app)/learning/api-requests";
 import { CourseModuleAccordion } from "@/components/learning/course-module-accordion";
+import { CourseProgressAside } from "@/components/learning/course-progress-aside";
 import { CourseTabBar } from "@/components/learning/course-tab-bar";
-import { LearningModals } from "@/components/learning/learning-modals";
+import { LiveSessionsPanel } from "@/components/learning/live-sessions-panel";
+import { CourseInformationCertificate } from "@/components/learning/course-information-certificate";
+import {
+  CourseResourcesEmpty,
+  LessonVideoEmpty,
+} from "@/components/learning/learning-lesson-empty";
 import { Avatar } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api-error";
-import type { CourseDetail, CourseTabId } from "@/lib/learning-data";
+import { asideVariantForCourse, type CourseDetail, type CourseTabId } from "@/lib/learning-data";
+import type { CourseModule } from "@/lib/learning/types";
 import type { CourseResource } from "@/lib/learning/types";
 import { cn } from "@/lib/utils";
 
@@ -61,15 +64,19 @@ export function CourseDetailView({ courseId }: { courseId: string }) {
     );
   }
 
-  const { course, modules, resources, liveLessonId } = detailQuery.data;
+  const { course, modules, resources } = detailQuery.data;
+  const asideVariant = asideVariantForCourse(
+    course,
+    searchParams.get("aside"),
+  );
 
   return (
     <CourseDetailBody
       course={course}
       modules={modules}
       resources={resources}
-      liveLessonId={liveLessonId}
       tab={tab}
+      asideVariant={asideVariant}
     />
   );
 }
@@ -78,14 +85,14 @@ function CourseDetailBody({
   course,
   modules,
   resources,
-  liveLessonId,
   tab,
+  asideVariant,
 }: {
   course: CourseDetail;
-  modules: Parameters<typeof CourseModuleAccordion>[0]["modules"];
+  modules: CourseModule[];
   resources: CourseResource[];
-  liveLessonId: string | null;
   tab: CourseTabId;
+  asideVariant: ReturnType<typeof asideVariantForCourse>;
 }) {
   const [aboutOpen, setAboutOpen] = React.useState(false);
 
@@ -105,101 +112,99 @@ function CourseDetailBody({
         {course.title}
       </h1>
 
-      <div className="relative mt-4 aspect-[21/9] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#B8A99A] via-[#D4C8BC] to-[#EDE6DF]">
-        {course.thumbnailUrl ? (
-          <Image
-            src={course.thumbnailUrl}
-            alt=""
-            fill
-            className="object-cover"
-            sizes="100vw"
-            unoptimized
-          />
-        ) : null}
-      </div>
+      <div className="mt-4 flex flex-col items-start gap-6 lg:flex-row">
+        <div className="min-w-0 flex-1">
+          {course.thumbnailUrl ? (
+            <div className="relative aspect-[21/9] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#B8A99A] via-[#D4C8BC] to-[#EDE6DF]">
+              <Image
+                src={course.thumbnailUrl}
+                alt=""
+                fill
+                className="object-cover"
+                sizes="(max-width: 1024px) 100vw, 65vw"
+                unoptimized
+              />
+            </div>
+          ) : (
+            <LessonVideoEmpty className="aspect-[21/9]" />
+          )}
 
-      <CourseTabBar courseId={course.id} tab={tab} className="mt-6" />
-
-      <div className="mt-6">
-        {tab === "information" ? (
-          <InformationPanel
+          <CourseProgressRail
             course={course}
-            aboutOpen={aboutOpen}
-            onToggleAbout={() => setAboutOpen(!aboutOpen)}
+            modules={modules}
+            variant={asideVariant}
+            className="mt-4 lg:hidden"
           />
-        ) : null}
-        {tab === "content" ? (
-          <div>
-            <h2 className="mb-3 text-sm font-bold text-neutral-black">
-              Course Content
-            </h2>
-            <CourseModuleAccordion
-              modules={modules}
-              courseSlug={course.id}
-            />
+
+          <CourseTabBar courseId={course.id} tab={tab} className="mt-6" />
+
+          <div className="mt-6">
+            {tab === "information" ? (
+              <InformationPanel
+                course={course}
+                aboutOpen={aboutOpen}
+                onToggleAbout={() => setAboutOpen(!aboutOpen)}
+              />
+            ) : null}
+            {tab === "content" ? (
+              <div>
+                <h2 className="mb-3 text-sm font-bold text-neutral-black">
+                  Course Content
+                </h2>
+                <CourseModuleAccordion
+                  modules={modules}
+                  courseSlug={course.id}
+                />
+              </div>
+            ) : null}
+            {tab === "live" ? (
+              <LiveSessionsPanel
+                courseId={course.id}
+                modules={modules}
+                instructorName={course.instructorName}
+              />
+            ) : null}
+            {tab === "resources" ? (
+              <ResourcesPanel resources={resources} />
+            ) : null}
           </div>
-        ) : null}
-        {tab === "live" ? <LivePanel liveLessonId={liveLessonId} /> : null}
-        {tab === "resources" ? (
-          <ResourcesPanel resources={resources} />
-        ) : null}
-      </div>
+        </div>
 
-      <LearningModals course={course} />
+        <CourseProgressRail
+          course={course}
+          modules={modules}
+          variant={asideVariant}
+          className="hidden lg:block"
+        />
+      </div>
     </div>
   );
 }
 
-function LivePanel({ liveLessonId }: { liveLessonId: string | null }) {
-  const liveQuery = useLessonLiveQuery(liveLessonId);
-  const joinMutation = useJoinLiveSessionMutation(liveLessonId ?? "");
-
-  if (!liveLessonId) {
-    return (
-      <div className="bg-transparent p-6 text-center text-sm text-neutral-secondary">
-        No live session scheduled. Check back before the next room opens.
-      </div>
-    );
-  }
-
-  const live = liveQuery.data;
-  const status = live?.status ?? (liveQuery.isPending ? "loading" : "unknown");
-
+function CourseProgressRail({
+  course,
+  modules,
+  variant,
+  className,
+}: {
+  course: CourseDetail;
+  modules: CourseModule[];
+  variant: ReturnType<typeof asideVariantForCourse>;
+  className?: string;
+}) {
   return (
-    <div className="dang-surface space-y-4 bg-neutral-white p-6">
-      <p className="text-sm font-bold text-neutral-black">Live session</p>
-      <p className="text-sm capitalize text-neutral-secondary">
-        Status: {status.replace(/_/g, " ")}
-      </p>
-      {live?.scheduledAt ? (
-        <p className="text-xs text-neutral-placeholder">
-          Scheduled: {new Date(live.scheduledAt).toLocaleString()}
-        </p>
-      ) : null}
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="brand"
-          className="rounded-full"
-          disabled={joinMutation.isPending}
-          onClick={async () => {
-            const result = await joinMutation.mutateAsync();
-            const url = result?.joinUrl ?? live?.joinUrl;
-            if (url) window.open(url, "_blank", "noopener,noreferrer");
-          }}
-        >
-          Join session
-        </Button>
-        {live?.replayUrl ? (
-          <Button variant="outline" className="rounded-full" asChild>
-            <a href={live.replayUrl} target="_blank" rel="noopener noreferrer">
-              Watch replay
-            </a>
-          </Button>
-        ) : null}
-      </div>
-    </div>
+    <aside
+      className={cn(
+        "w-full shrink-0 lg:w-[300px] lg:sticky lg:top-20 xl:w-[340px]",
+        className,
+      )}
+    >
+      <CourseProgressAside course={course} modules={modules} variant={variant} />
+    </aside>
   );
 }
+
+const ABOUT_EXPAND_MIN_CHARS = 500;
 
 function InformationPanel({
   course,
@@ -210,18 +215,22 @@ function InformationPanel({
   aboutOpen: boolean;
   onToggleAbout: () => void;
 }) {
+  const about = course.about?.trim() ?? "";
+  const canExpand = about.length > ABOUT_EXPAND_MIN_CHARS;
+  const aboutDisplay =
+    !about
+      ? "—"
+      : canExpand && !aboutOpen
+        ? `${about.slice(0, ABOUT_EXPAND_MIN_CHARS)}…`
+        : about;
+
   return (
     <div className="space-y-4">
       <Section title="About the course">
-        <p
-          className={cn(
-            "text-sm leading-relaxed text-neutral-secondary",
-            !aboutOpen && "line-clamp-4"
-          )}
-        >
-          {course.about || "—"}
+        <p className="text-sm leading-relaxed text-neutral-secondary">
+          {aboutDisplay}
         </p>
-        {course.about ? (
+        {canExpand ? (
           <button
             type="button"
             onClick={onToggleAbout}
@@ -273,34 +282,14 @@ function InformationPanel({
           </span>
         </div>
       </Section>
-      {course.certificateEnabled ? (
-        <Section title="Earn a certificate of completion">
-          <CertificatePlaceholder />
-        </Section>
-      ) : null}
-    </div>
-  );
-}
-
-function CertificatePlaceholder() {
-  return (
-    <div className="aspect-[4/3] max-w-md rounded-xl border-2 border-primary-200 bg-primary-50/50 p-4 text-center">
-      <p className="text-sm font-bold">DANG!</p>
-      <p className="mt-2 text-[10px] uppercase">Certificate of completion</p>
-      <p className="mt-4 text-xs text-neutral-secondary">
-        Complete all lessons to unlock your certificate.
-      </p>
+      <CourseInformationCertificate course={course} />
     </div>
   );
 }
 
 function ResourcesPanel({ resources }: { resources: CourseResource[] }) {
   if (resources.length === 0) {
-    return (
-      <div className="bg-transparent p-6 text-center text-sm text-neutral-secondary">
-        No downloadable resources for this course yet.
-      </div>
-    );
+    return <CourseResourcesEmpty />;
   }
 
   const byModule = new Map<string, CourseResource[]>();

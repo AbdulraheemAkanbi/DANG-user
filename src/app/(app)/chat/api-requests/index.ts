@@ -10,6 +10,8 @@ import type {
   ChatCallCredentials,
   ChatCallsPage,
   ChatTokenResponse,
+  CreateGroupChatBody,
+  CreateGroupChatResponse,
   StartDmResponse,
   StarredChatItem,
 } from '@/lib/chat/api-types'
@@ -17,6 +19,7 @@ import {
   normalizeCallCredentials,
   normalizeChatCallsPage,
   normalizeChatTokenResponse,
+  normalizeCreateGroupResponse,
   normalizeStarredChats,
   normalizeStartDmResponse,
 } from '@/lib/chat/normalize'
@@ -49,6 +52,25 @@ export function useChatTokenQuery(enabled = true) {
     enabled,
     staleTime: 10 * 60_000,
     retry: 1,
+  })
+}
+
+export function useCreateGroupChatMutation() {
+  const request = useRequest()
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async (body: CreateGroupChatBody) => {
+      const { data } = await request.post<unknown>('/chat/groups', body)
+      const out: CreateGroupChatResponse = normalizeCreateGroupResponse(data)
+      if (!out.channelId) {
+        throw new Error('Group was created but the chat could not be opened.')
+      }
+      return out
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: [CHAT_TOKEN] })
+    },
   })
 }
 

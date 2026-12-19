@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Loader2, Pencil, Phone, Search } from "lucide-react";
 
 import { useChatChannels } from "@/components/chat/use-chat-channels";
@@ -41,13 +41,39 @@ export function MessagesListPanelConnected({
   className,
 }: MessagesListPanelConnectedProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const { userId } = useChatStream();
   const { channels, loading } = useChatChannels(tab);
+
+  const groupTabHref = React.useMemo(() => {
+    const parts = pathname.split("/").filter(Boolean);
+    if (
+      parts[0] === "circles"
+      && parts.length === 2
+      && parts[1] !== "new"
+    ) {
+      return pathname;
+    }
+    return "/circles";
+  }, [pathname]);
 
   const totalUnread = React.useMemo(
     () => channels.reduce((n, c) => n + channelUnread(c), 0),
     [channels],
   );
+
+  const [listQuery, setListQuery] = React.useState("");
+
+  const filteredChannels = React.useMemo(() => {
+    const q = listQuery.trim().toLowerCase();
+    if (!q || !userId) return channels;
+    return channels.filter((channel) => {
+      const title = channelDisplayTitle(channel).toLowerCase();
+      const subtitle = channelDisplaySubtitle(channel, userId).toLowerCase();
+      const preview = channelPreviewText(channel).toLowerCase();
+      return title.includes(q) || subtitle.includes(q) || preview.includes(q);
+    });
+  }, [channels, listQuery, userId]);
 
   return (
     <div
@@ -81,7 +107,7 @@ export function MessagesListPanelConnected({
 
       <div className="mx-4 mt-4 inline-flex rounded-full border border-neutral-border bg-neutral-white p-1">
         <TabLink href="/chat" active={tab === "personal"} label="Personal" badge={tab === "personal" ? totalUnread : undefined} />
-        <TabLink href="/circles" active={tab === "group"} label="Group" />
+        <TabLink href={groupTabHref} active={tab === "group"} label="Group" />
       </div>
 
       <h2 className="mx-4 mt-3 text-xs font-semibold text-neutral-secondary">
@@ -98,6 +124,8 @@ export function MessagesListPanelConnected({
         <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-placeholder" />
         <input
           type="search"
+          value={listQuery}
+          onChange={(e) => setListQuery(e.target.value)}
           placeholder={tab === "group" ? "Search circles" : "Search messages"}
           className="h-10 w-full rounded-full border border-neutral-border bg-neutral-white pl-9 pr-3 text-sm outline-none placeholder:text-neutral-placeholder"
         />
@@ -119,7 +147,27 @@ export function MessagesListPanelConnected({
               </p>
             </li>
           ) : null}
-          {channels.map((channel) => {
+          {channels.length > 0 && filteredChannels.length === 0 ? (
+            <li className="px-3 py-8 text-center">
+              <p className="text-sm font-semibold text-neutral-black">
+                No matches
+              </p>
+              <p className="mt-1 text-xs text-neutral-secondary">
+                Try a different name or message preview.
+              </p>
+            </li>
+          ) : null}
+          {tab === "group" ? (
+            <li className="px-2 pb-2">
+              <Link
+                href="/circles/new"
+                className="flex items-center justify-center gap-2 rounded-full border border-primary-200 bg-primary-50 py-3 text-sm font-bold text-primary-700"
+              >
+                + New Circle
+              </Link>
+            </li>
+          ) : null}
+          {filteredChannels.map((channel) => {
             if (!userId) return null
             const ref = { type: channel.type, id: channel.id! }
             const key = encodeChannelKey(ref)

@@ -5,6 +5,7 @@ import {
   normalizeUploadStart,
 } from '@/lib/uploads/normalize-upload'
 import { validateProfileImageFile } from '@/lib/uploads/validate-image-file'
+import { validateChatGroupPhotoFile } from '@/lib/uploads/validate-chat-group-photo'
 import { validatePostMediaFile } from '@/lib/uploads/validate-post-media-file'
 import type { ProfileUploadPurpose, UploadPurpose } from '@/types/uploads'
 
@@ -83,6 +84,20 @@ export async function uploadProfileImage(
 ): Promise<{ uploadId: string; fileUrl?: string }> {
   return uploadMemberFile(request, purpose, file, (f) =>
     validateProfileImageFile(f, purpose),
+  )
+}
+
+export async function uploadChatGroupPhoto(
+  request: AxiosInstance,
+  file: File,
+  options?: UploadMemberFileOptions,
+): Promise<{ uploadId: string; fileUrl?: string }> {
+  return uploadMemberFile(
+    request,
+    'CHAT_GROUP_PHOTO',
+    file,
+    validateChatGroupPhotoFile,
+    options,
   )
 }
 

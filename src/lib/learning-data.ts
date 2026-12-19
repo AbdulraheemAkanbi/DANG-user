@@ -67,11 +67,10 @@ export function asideVariantForCourse(
   course: CourseListItem,
   force?: string | null,
 ): CourseAsideVariant {
-  if (force === 'complete' || course.progress === 100) return 'complete'
   if (force === 'overview') return 'overview'
-  if (course.enrolled && (course.progress ?? 0) > 0) return 'progress'
-  if (course.enrolled) return 'progress'
-  return 'overview'
+  if (!course.enrolled) return 'overview'
+  if (course.progress === 100) return 'complete'
+  return 'progress'
 }
 
 export function firstLessonId(modules: { lessons: { id: string; current?: boolean }[] }[]): string | null {

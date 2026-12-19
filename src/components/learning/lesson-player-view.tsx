@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowLeft, CloudDownload, Play } from "lucide-react";
+import { ArrowLeft, CloudDownload } from "lucide-react";
 
 import {
   useCompleteLessonMutation,
@@ -11,13 +11,17 @@ import {
   useSaveLessonPositionMutation,
 } from "@/app/(app)/learning/api-requests";
 import { CourseModuleAccordion } from "@/components/learning/course-module-accordion";
+import { CourseProgressAside } from "@/components/learning/course-progress-aside";
+import {
+  LessonResourcesEmpty,
+  LessonVideoEmpty,
+  LessonWrittenEmpty,
+} from "@/components/learning/learning-lesson-empty";
 import { useLearningUi } from "@/components/learning/learning-context";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { getApiErrorMessage } from "@/lib/api-error";
-import {
-  lessonNeighbors,
-} from "@/lib/learning-data";
+import { asideVariantForCourse, lessonNeighbors } from "@/lib/learning-data";
 import { courseDetailPath, lessonPath } from "@/lib/learning/normalize";
 import { cn } from "@/lib/utils";
 import { BookOpen } from "lucide-react";
@@ -95,12 +99,14 @@ export function LessonPlayerView({ courseId, lessonId }: LessonPlayerViewProps) 
   const { course, modules } = bundle;
   const { prev, next } = lessonNeighbors(modules, lessonId);
   const progress = course.progress ?? 0;
-
+  const asideVariant = asideVariantForCourse(course);
   const handleComplete = () => {
     if (!enrollmentId) return;
     completeLesson.mutate(undefined, {
-      onSuccess: () => {
-        if (course.progress != null && course.progress >= 99) {
+      onSuccess: async () => {
+        const { data } = await courseQuery.refetch();
+        const updatedProgress = data?.course.progress ?? 0;
+        if (updatedProgress >= 100) {
           openComplete();
         }
       },
@@ -108,8 +114,8 @@ export function LessonPlayerView({ courseId, lessonId }: LessonPlayerViewProps) 
   };
 
   return (
-    <div className="flex min-h-full w-full flex-col bg-neutral-background lg:flex-row">
-      <div className="hidden w-full shrink-0 border-r border-neutral-border bg-neutral-white lg:flex lg:w-[300px] xl:w-[320px]">
+    <div className="flex min-h-full w-full flex-col bg-neutral-background md:flex-row">
+      <div className="flex w-full shrink-0 border-r border-neutral-border bg-neutral-white md:w-[280px] md:flex-col lg:w-[300px] xl:w-[320px]">
         <div className="flex h-full w-full flex-col overflow-y-auto p-4">
           <Link
             href={courseDetailPath(courseId)}
@@ -138,6 +144,7 @@ export function LessonPlayerView({ courseId, lessonId }: LessonPlayerViewProps) 
         </div>
       </div>
 
+      <div className="flex min-w-0 flex-1 flex-col lg:flex-row">
       <div className="min-w-0 flex-1 px-0 pb-8 lg:px-6 lg:pt-4">
         <Link
           href={courseDetailPath(courseId)}
@@ -146,55 +153,54 @@ export function LessonPlayerView({ courseId, lessonId }: LessonPlayerViewProps) 
           ← Back to course
         </Link>
 
-        <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#9A8F84] to-[#C4B8AC] lg:mt-0">
-          {lesson.videoUrl ? (
+        {lesson.videoUrl ? (
+          <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black lg:mt-0">
             <video
               ref={videoRef}
               src={lesson.videoUrl}
               controls
-              className="absolute inset-0 size-full object-contain bg-black"
+              className="absolute inset-0 size-full object-contain"
               poster={course.thumbnailUrl ?? undefined}
             >
               <track kind="captions" />
             </video>
-          ) : (
-            <>
-              <span className="absolute inset-0 flex items-center justify-center">
-                <span className="flex size-14 items-center justify-center rounded-full bg-black/30 text-white backdrop-blur-sm">
-                  <Play className="size-7 fill-white" />
-                </span>
-              </span>
-              <p className="absolute inset-0 flex items-center justify-center text-sm text-white/90">
-                No video for this lesson
-              </p>
-            </>
-          )}
-        </div>
+          </div>
+        ) : (
+          <LessonVideoEmpty className="lg:mt-0" />
+        )}
 
-        <div className="mt-4 flex flex-wrap items-center gap-2 px-4 lg:px-0">
-          {prev ? (
-            <Button variant="outline" className="rounded-full" asChild>
-              <Link href={lessonPath(courseId, prev)}>Previous</Link>
-            </Button>
-          ) : null}
-          {next ? (
-            <Button variant="brand" className="rounded-full" asChild>
-              <Link href={lessonPath(courseId, next)}>Next</Link>
-            </Button>
-          ) : null}
+        <div className="mt-4 flex w-full items-center gap-2 px-4 lg:px-0">
+          <div className="flex flex-wrap items-center gap-2">
+            {prev ? (
+              <Button variant="outline" className="rounded-full" asChild>
+                <Link href={lessonPath(courseId, prev)}>Previous</Link>
+              </Button>
+            ) : null}
+            {next ? (
+              <Button variant="brand" className="rounded-full" asChild>
+                <Link href={lessonPath(courseId, next)}>Next</Link>
+              </Button>
+            ) : null}
+          </div>
           <Button
             type="button"
-            className="ml-auto h-10 rounded-full bg-neutral-black px-5 text-sm font-bold text-white disabled:opacity-50"
-            disabled={!enrollmentId || completeLesson.isPending || lesson.completed}
+            className="ml-auto h-10 shrink-0 rounded-full bg-neutral-black px-5 text-sm font-bold text-white hover:bg-neutral-black/90 disabled:opacity-50"
+            disabled={
+              !enrollmentId || completeLesson.isPending || lesson.completed
+            }
             onClick={handleComplete}
           >
             {lesson.completed ? "Completed" : "Mark as completed"}
           </Button>
         </div>
 
-        <p className="mt-6 px-4 text-lg font-bold text-neutral-black lg:px-0">
-          {lesson.title}
-        </p>
+        <aside className="border-t border-neutral-border bg-neutral-background px-4 py-4 lg:hidden">
+          <CourseProgressAside
+            course={course}
+            modules={modules}
+            variant={asideVariant}
+          />
+        </aside>
 
         <div className="mt-4 flex gap-6 border-b border-neutral-border px-4 lg:px-0">
           {LESSON_TABS.map((id) => (
@@ -218,43 +224,53 @@ export function LessonPlayerView({ courseId, lessonId }: LessonPlayerViewProps) 
         </div>
 
         {tab === "content" ? (
-          <article className="dang-surface mx-4 mt-4 bg-neutral-white p-5 text-sm leading-relaxed text-neutral-dark lg:mx-0">
-            {lesson.content ? (
-              looksLikeHtml(lesson.content) ? (
+          lesson.content ? (
+            <article className="dang-surface mx-4 mt-4 bg-neutral-white p-5 text-sm leading-relaxed text-neutral-dark lg:mx-0">
+              <h2 className="mb-4 text-lg font-bold text-neutral-black">
+                {lesson.title}
+              </h2>
+              {looksLikeHtml(lesson.content) ? (
                 <div
                   className="prose prose-sm max-w-none text-neutral-dark"
                   dangerouslySetInnerHTML={{ __html: lesson.content }}
                 />
               ) : (
                 <p className="whitespace-pre-wrap">{lesson.content}</p>
-              )
-            ) : (
-              <p className="text-neutral-secondary">No written content for this lesson.</p>
-            )}
-          </article>
+              )}
+            </article>
+          ) : (
+            <LessonWrittenEmpty className="mx-4 mt-4 lg:mx-0" />
+          )
+        ) : lesson.resources.length === 0 ? (
+          <LessonResourcesEmpty className="mx-4 mt-4 lg:mx-0" />
         ) : (
           <ul className="mx-4 mt-4 space-y-2 lg:mx-0">
-            {lesson.resources.length === 0 ? (
-              <li className="text-sm text-neutral-secondary">No resources attached.</li>
-            ) : (
-              lesson.resources.map((file) => (
-                <li
-                  key={file.id}
-                  className="dang-surface flex items-center justify-between bg-neutral-white px-4 py-3"
-                >
-                  <span className="text-sm">{file.title}</span>
-                  {file.fileUrl ? (
-                    <a href={file.fileUrl} target="_blank" rel="noopener noreferrer">
-                      <CloudDownload className="size-4 text-neutral-placeholder" />
-                    </a>
-                  ) : (
-                    <CloudDownload className="size-4 text-neutral-border" />
-                  )}
-                </li>
-              ))
-            )}
+            {lesson.resources.map((file) => (
+              <li
+                key={file.id}
+                className="dang-surface flex items-center justify-between bg-neutral-white px-4 py-3"
+              >
+                <span className="text-sm">{file.title}</span>
+                {file.fileUrl ? (
+                  <a href={file.fileUrl} target="_blank" rel="noopener noreferrer">
+                    <CloudDownload className="size-4 text-neutral-placeholder" />
+                  </a>
+                ) : (
+                  <CloudDownload className="size-4 text-neutral-border" />
+                )}
+              </li>
+            ))}
           </ul>
         )}
+      </div>
+
+      <aside className="hidden w-[300px] shrink-0 flex-col border-l border-neutral-border bg-neutral-background p-4 lg:sticky lg:top-0 lg:flex lg:h-[calc(100dvh-0px)] lg:overflow-y-auto xl:w-[320px]">
+        <CourseProgressAside
+          course={course}
+          modules={modules}
+          variant={asideVariant}
+        />
+      </aside>
       </div>
     </div>
   );

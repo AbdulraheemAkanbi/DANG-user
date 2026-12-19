@@ -33,7 +33,15 @@ export const ChatLinkPreviewCard = React.memo(function ChatLinkPreviewCard({
   const displayUrl = previewToPathDisplay(path)
 
   return (
-    <div className={cn('max-w-sm overflow-hidden rounded-2xl bg-neutral-white ring-1 ring-neutral-border', outbound ? 'ml-auto' : '')}>
+    <div
+      className={cn(
+        'max-w-sm overflow-hidden rounded-2xl bg-neutral-white',
+        outbound
+          ? 'ring-1 ring-neutral-border'
+          : 'border border-[#ECEBF2]',
+        outbound ? 'ml-auto' : '',
+      )}
+    >
       <Link href={href} className="block">
         {imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- remote preview URLs

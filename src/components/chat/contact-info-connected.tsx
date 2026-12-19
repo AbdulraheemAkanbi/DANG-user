@@ -7,9 +7,11 @@ import {
   ArrowLeft,
   ChevronRight,
   Flag,
+  ImageIcon,
   Phone,
   Search,
   User,
+  Users,
   Video,
   VolumeX,
 } from 'lucide-react'
@@ -18,6 +20,7 @@ import {
   useJoinChatCallMutation,
   useStartChatCallMutation,
 } from '@/app/(app)/chat/api-requests'
+import { useUserGroupsInCommonQuery } from '@/app/(app)/profile/api-requests/relationships'
 import { useChatStream } from '@/components/chat/chat-stream-provider'
 import { Avatar } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
@@ -29,10 +32,15 @@ import {
 } from '@/lib/chat/channel-display'
 import {
   chatCallPath,
+  chatMediaPath,
   chatThreadPath,
   type ChatChannelRef,
 } from '@/lib/chat/channel-route'
+import { toggleChannelMute } from '@/lib/chat/channel-header-actions'
+import { EmptyState } from '@/components/ui/empty-state'
+import { loadChannelMediaSummary } from '@/lib/chat/channel-media-summary'
 import { toast } from 'sonner'
+import type { Channel } from 'stream-chat'
 
 export function ContactInfoConnected({
   channelRef,
@@ -45,6 +53,17 @@ export function ContactInfoConnected({
   const [subtitle, setSubtitle] = React.useState('')
   const [initials, setInitials] = React.useState('?')
   const [color, setColor] = React.useState('#817CE6')
+  const [otherUserId, setOtherUserId] = React.useState<string | null>(null)
+  const [channel, setChannel] = React.useState<Channel | null>(null)
+  const [muted, setMuted] = React.useState(false)
+
+  const mutualGroups = useUserGroupsInCommonQuery(otherUserId, Boolean(otherUserId))
+  const [mediaSummary, setMediaSummary] = React.useState<{
+    gallery: number
+    docs: number
+    links: number
+    previewImages: string[]
+  }>({ gallery: 0, docs: 0, links: 0, previewImages: [] })
 
   const startCall = useStartChatCallMutation()
   const joinCall = useJoinChatCallMutation()
@@ -53,12 +72,25 @@ export function ContactInfoConnected({
     if (!client || !userId) return
     const ch = client.channel(channelRef.type, channelRef.id)
     ch.watch()
-      .then(() => {
+      .then(async () => {
+        setChannel(ch)
+        setMuted(ch.muteStatus().muted ?? false)
         setTitle(channelDisplayTitle(ch))
         setSubtitle(channelDisplaySubtitle(ch, userId))
         const meta = channelAvatarMeta(ch, userId)
         setInitials(meta.initials)
         setColor(meta.color)
+        const other = Object.values(ch.state.members || {}).find(
+          (m) => m.user?.id && m.user.id !== userId,
+        )
+        setOtherUserId(other?.user?.id ?? null)
+        const media = await loadChannelMediaSummary(ch)
+        setMediaSummary({
+          gallery: media.images.length,
+          docs: media.docs.length,
+          links: media.links.length,
+          previewImages: media.images.slice(0, 6),
+        })
       })
       .catch(() => {})
     return () => {
@@ -81,9 +113,27 @@ export function ContactInfoConnected({
   }
 
   const actions = [
-    { label: 'Profile', icon: User, href: '#' },
+    {
+      label: 'Profile',
+      icon: User,
+      href: otherUserId ? `/profile/${encodeURIComponent(otherUserId)}` : '#',
+    },
     { label: 'Search', icon: Search, href: chatThreadPath(channelRef) },
-    { label: 'Mute', icon: VolumeX, href: '#' },
+    {
+      label: muted ? 'Unmute' : 'Mute',
+      icon: VolumeX,
+      onClick: () => {
+        if (!channel) return
+        void toggleChannelMute(channel)
+          .then((next) => {
+            setMuted(next)
+            toast.success(next ? 'Notifications muted' : 'Notifications on')
+          })
+          .catch((err) => {
+            toast.error(getApiErrorMessage(err, 'Could not update mute'))
+          })
+      },
+    },
     {
       label: 'Call history',
       icon: Phone,
@@ -113,50 +163,131 @@ export function ContactInfoConnected({
         </div>
       </div>
 
-      <div className="mx-auto mt-6 max-w-3xl px-4">
-        <div className="rounded-[20px] border border-neutral-border bg-neutral-white p-6 text-center shadow-sm">
-          <Avatar initials={initials} color={color} size="xl" />
-          <h2 className="mt-4 text-xl font-bold">{title}</h2>
-          <p className="text-sm text-neutral-secondary">{subtitle}</p>
-          <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-5">
-            {actions.map((action) => {
-              const Icon = action.icon
-              const inner = (
-                <>
-                  <Icon className="mx-auto size-5 text-primary-600" />
-                  <span className="mt-2 block text-[10px] font-bold text-primary-700">
-                    {action.label}
-                  </span>
-                </>
-              )
-              if (action.onClick) {
+      <div className="mx-auto mt-6 grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_min(100%,320px)]">
+        <div className="min-w-0 order-1">
+          <div className="rounded-[20px] border border-neutral-border bg-neutral-white p-6 text-center shadow-sm">
+            <Avatar initials={initials} color={color} size="xl" />
+            <h2 className="mt-4 text-xl font-bold">{title}</h2>
+            <p className="text-sm text-neutral-secondary">{subtitle}</p>
+            <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-5">
+              {actions.map((action) => {
+                const Icon = action.icon
+                const inner = (
+                  <>
+                    <Icon className="mx-auto size-5 text-primary-600" />
+                    <span className="mt-2 block text-[10px] font-bold text-primary-700">
+                      {action.label}
+                    </span>
+                  </>
+                )
+                if (action.onClick) {
+                  return (
+                    <button
+                      key={action.label}
+                      type="button"
+                      onClick={action.onClick}
+                      className="rounded-2xl bg-primary-50 py-3"
+                    >
+                      {inner}
+                    </button>
+                  )
+                }
                 return (
-                  <button
+                  <Link
                     key={action.label}
-                    type="button"
-                    onClick={action.onClick}
+                    href={action.href ?? '#'}
                     className="rounded-2xl bg-primary-50 py-3"
                   >
                     {inner}
-                  </button>
+                  </Link>
                 )
-              }
-              return (
-                <Link
-                  key={action.label}
-                  href={action.href ?? '#'}
-                  className="rounded-2xl bg-primary-50 py-3"
-                >
-                  {inner}
-                </Link>
-              )
-            })}
+              })}
+            </div>
           </div>
+
+          <ContactMediaList
+            className="mt-6"
+            channelRef={channelRef}
+            gallery={mediaSummary.gallery}
+            docs={mediaSummary.docs}
+            links={mediaSummary.links}
+          />
         </div>
 
-        <MediaSection className="mt-6" />
+        <aside className="min-w-0 order-2 space-y-4 lg:order-none">
+          <section className="rounded-[20px] border border-neutral-border bg-neutral-white p-4">
+            <div className="flex items-center justify-between">
+              <p className="text-sm font-bold">Shared media</p>
+              <Link
+                href={chatMediaPath(channelRef)}
+                className="text-xs font-semibold text-primary-600"
+              >
+                See all
+              </Link>
+            </div>
+            {mediaSummary.previewImages.length > 0 ? (
+              <div className="mt-3 grid grid-cols-3 gap-1.5">
+                {mediaSummary.previewImages.map((url) => (
+                  <a
+                    key={url}
+                    href={url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="aspect-square overflow-hidden rounded-lg bg-neutral-surface"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={url} alt="" className="size-full object-cover" />
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <EmptyState
+                compact
+                icon={ImageIcon}
+                title="No shared media yet"
+                description="Photos and videos from this chat appear here."
+                className="py-4"
+              />
+            )}
+          </section>
 
-        <div className="mt-6 grid gap-6 lg:grid-cols-2">
+          <section className="overflow-hidden rounded-[20px] border border-neutral-border bg-neutral-white">
+            <p className="border-b border-neutral-border px-4 py-3 text-xs font-bold uppercase text-neutral-secondary">
+              Mutual · {mutualGroups.data?.length ?? 0}
+            </p>
+            {mutualGroups.isLoading ? (
+              <p className="px-4 py-6 text-center text-xs text-neutral-secondary">
+                Loading…
+              </p>
+            ) : mutualGroups.data && mutualGroups.data.length > 0 ? (
+              <ul>
+                {mutualGroups.data.slice(0, 4).map((g) => (
+                  <li key={g.id}>
+                    <div className="flex items-center gap-3 px-4 py-3">
+                      <span className="flex size-10 items-center justify-center rounded-full bg-primary-100 text-xs font-bold text-primary-700">
+                        IC
+                      </span>
+                      <div>
+                        <p className="font-bold">{g.name}</p>
+                        <p className="text-xs text-neutral-secondary">
+                          {g.memberCount} members
+                        </p>
+                      </div>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <EmptyState
+                compact
+                icon={Users}
+                title="No mutual groups"
+                description="Groups you share will show up here."
+                className="py-4"
+              />
+            )}
+          </section>
+
           <section className="rounded-[20px] border border-neutral-border bg-neutral-white p-4">
             <p className="text-xs font-bold uppercase text-neutral-secondary">
               Chat settings
@@ -169,6 +300,7 @@ export function ContactInfoConnected({
               <ChevronRight className="size-4 text-neutral-placeholder" />
             </Link>
           </section>
+
           <section className="rounded-[20px] border border-neutral-border bg-neutral-white p-4">
             <p className="text-xs font-bold uppercase text-neutral-secondary">
               Account actions
@@ -178,7 +310,7 @@ export function ContactInfoConnected({
               variant="outline"
               className="mt-3 w-full rounded-full border-amber-200 text-amber-800"
             >
-              Block
+              Block {title.split(' ')[0]}
             </Button>
             <Button
               type="button"
@@ -186,20 +318,33 @@ export function ContactInfoConnected({
               className="mt-2 w-full rounded-full border-rose-200 text-rose-700"
             >
               <Flag className="mr-2 size-4" />
-              Report
+              Report {title.split(' ')[0]}
             </Button>
           </section>
-        </div>
+        </aside>
       </div>
     </div>
   )
 }
 
-function MediaSection({ className }: { className?: string }) {
+function ContactMediaList({
+  className,
+  channelRef,
+  gallery,
+  docs,
+  links,
+}: {
+  className?: string
+  channelRef: ChatChannelRef
+  gallery: number
+  docs: number
+  links: number
+}) {
+  const mediaHref = chatMediaPath(channelRef)
   const rows = [
-    { label: 'Gallery', meta: '—', tone: 'bg-primary-50' },
-    { label: 'Docs', meta: '—', tone: 'bg-orange-50' },
-    { label: 'Links', meta: '—', tone: 'bg-sky-50' },
+    { label: 'Gallery', meta: `${gallery} images`, tone: 'bg-primary-50' },
+    { label: 'Docs', meta: `${docs} documents`, tone: 'bg-orange-50' },
+    { label: 'Links', meta: `${links} links`, tone: 'bg-sky-50' },
   ]
   return (
     <section
@@ -209,10 +354,10 @@ function MediaSection({ className }: { className?: string }) {
         Media
       </p>
       {rows.map((r) => (
-        <button
+        <Link
           key={r.label}
-          type="button"
-          className="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-neutral-surface"
+          href={mediaHref}
+          className="flex items-center gap-3 px-4 py-3 hover:bg-neutral-surface"
         >
           <span
             className={`flex size-10 items-center justify-center rounded-xl ${r.tone} text-xs font-bold`}
@@ -224,7 +369,7 @@ function MediaSection({ className }: { className?: string }) {
             <span className="text-xs text-neutral-secondary">{r.meta}</span>
           </span>
           <ChevronRight className="size-4 text-neutral-placeholder" />
-        </button>
+        </Link>
       ))}
     </section>
   )

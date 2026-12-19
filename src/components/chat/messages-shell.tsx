@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { ChatConfirmModalHost } from "@/components/chat/chat-info-confirm-host";
 import { ChatModals } from "@/components/chat/chat-modals";
 import { ChatUiProvider } from "@/components/chat/chat-context";
 import { MessagesListPanelConnected } from "@/components/chat/messages-list-panel-connected";
@@ -49,6 +50,7 @@ export function MessagesShell({
         ) : null}
       </div>
       <ChatModals />
+      <ChatConfirmModalHost />
     </ChatUiProvider>
   );
 }

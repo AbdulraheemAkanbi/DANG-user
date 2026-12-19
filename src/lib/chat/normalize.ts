@@ -58,9 +58,23 @@ export function normalizeStartDmResponse(raw: unknown): StartDmResponse {
   const row = isRecord(unwrapData(raw)) ? unwrapData(raw) : {}
   const r = isRecord(row) ? row : {}
   return {
-    channelId: pickString(r.channelId, r.channel_id, r.id),
-    type: pickString(r.type, r.channelType) || 'messaging',
+    channelId: pickString(
+      r.channelId,
+      r.channel_id,
+      r.id,
+      isRecord(r.channel) ? pickString(r.channel.id) : '',
+    ),
+    type:
+      pickString(r.type, r.channelType, r.channel_type)
+      || (isRecord(r.channel) ? pickString(r.channel.type) : '')
+      || 'messaging',
   }
+}
+
+export function normalizeCreateGroupResponse(
+  raw: unknown,
+): StartDmResponse {
+  return normalizeStartDmResponse(raw)
 }
 
 export function normalizeCallCredentials(raw: unknown): ChatCallCredentials {

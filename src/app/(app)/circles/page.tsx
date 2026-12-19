@@ -1,6 +1,7 @@
 'use client'
 
 import * as React from 'react'
+import { useRouter } from 'next/navigation'
 
 import { useChatChannels } from '@/components/chat/use-chat-channels'
 import { MessagesShell } from '@/components/chat/messages-shell'
@@ -8,16 +9,16 @@ import { circleThreadPath } from '@/lib/chat/channel-route'
 import { Loader2 } from 'lucide-react'
 
 export default function CirclesInboxPage() {
+  const router = useRouter()
   const { channels, loading } = useChatChannels('group')
   const first = channels[0]
+  const openedFirst = React.useRef(false)
 
   React.useEffect(() => {
-    if (!loading && first?.id) {
-      window.location.replace(
-        circleThreadPath({ type: first.type, id: first.id }),
-      )
-    }
-  }, [first, loading])
+    if (loading || !first?.id || openedFirst.current) return
+    openedFirst.current = true
+    router.replace(circleThreadPath({ type: first.type, id: first.id }))
+  }, [first, loading, router])
 
   return (
     <MessagesShell tab="group">

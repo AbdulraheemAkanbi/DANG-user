@@ -47,6 +47,14 @@ export function chatInfoPath(ref: ChatChannelRef): string {
   return `${chatThreadPath(ref)}/info`
 }
 
+export function chatMediaPath(ref: ChatChannelRef): string {
+  return `${chatThreadPath(ref)}/media`
+}
+
+export function circleMediaPath(ref: ChatChannelRef): string {
+  return `${circleThreadPath(ref)}/media`
+}
+
 export function chatCallPath(ref: ChatChannelRef, mode: 'audio' | 'video'): string {
   return `/chat/call/${encodeChannelKey(ref)}?mode=${mode}`
 }

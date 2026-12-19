@@ -20,11 +20,22 @@ import {
 import type { GroupThread, PersonalThread } from "@/lib/chat-data";
 import { cn } from "@/lib/utils";
 
+export type ChatHeaderMenuActions = {
+  onSearch?: () => void;
+  onDeleteChat?: () => void;
+  onLeaveGroup?: () => void;
+  onToggleMute?: () => void;
+  onToggleStar?: () => void;
+  starLabel?: string;
+  muteLabel?: string;
+};
+
 type PersonalHeaderProps = {
   thread: PersonalThread;
   infoHref: string;
   onAudioCall?: () => void;
   onVideoCall?: () => void;
+  menu?: ChatHeaderMenuActions;
 };
 
 export const ChatPersonalHeader = React.memo(function ChatPersonalHeader({
@@ -32,6 +43,7 @@ export const ChatPersonalHeader = React.memo(function ChatPersonalHeader({
   infoHref,
   onAudioCall,
   onVideoCall,
+  menu,
 }: PersonalHeaderProps) {
   return (
     <header className="flex items-center justify-between gap-3 border-b border-neutral-border px-4 py-3">
@@ -54,6 +66,7 @@ export const ChatPersonalHeader = React.memo(function ChatPersonalHeader({
         infoHref={infoHref}
         onAudioCall={onAudioCall}
         onVideoCall={onVideoCall}
+        menu={menu}
       />
     </header>
   );
@@ -63,12 +76,14 @@ type GroupHeaderProps = {
   thread: GroupThread;
   onAudioCall?: () => void;
   onVideoCall?: () => void;
+  menu?: ChatHeaderMenuActions;
 };
 
 export const ChatGroupHeader = React.memo(function ChatGroupHeader({
   thread,
   onAudioCall,
   onVideoCall,
+  menu,
 }: GroupHeaderProps) {
   const { setRightPanel } = useChatUi();
 
@@ -100,6 +115,7 @@ export const ChatGroupHeader = React.memo(function ChatGroupHeader({
         circleId={thread.id}
         onAudioCall={onAudioCall}
         onVideoCall={onVideoCall}
+        menu={menu}
       />
     </header>
   );
@@ -112,6 +128,7 @@ const HeaderActions = React.memo(function HeaderActions({
   circleId,
   onAudioCall,
   onVideoCall,
+  menu,
 }: {
   personal?: boolean;
   group?: boolean;
@@ -119,12 +136,13 @@ const HeaderActions = React.memo(function HeaderActions({
   circleId?: string;
   onAudioCall?: () => void;
   onVideoCall?: () => void;
+  menu?: ChatHeaderMenuActions;
 }) {
   const { setRightPanel } = useChatUi();
 
   return (
     <div className="relative flex shrink-0 items-center gap-1">
-      <IconBtn icon={Search} label="Search" />
+      <IconBtn icon={Search} label="Search" onClick={menu?.onSearch} />
       <IconBtn icon={Phone} label="Call" onClick={onAudioCall} />
       <IconBtn icon={Video} label="Video" onClick={onVideoCall} />
       <Popover>
@@ -146,9 +164,22 @@ const HeaderActions = React.memo(function HeaderActions({
             {personal ? (
               <>
                 <MenuItem href={infoHref!} label="View info" />
-                <MenuItem label="Search in chat" />
-                <MenuItem label="Starred messages" />
-                <MenuItem label="Delete chat" danger />
+                {menu?.onSearch ? (
+                  <MenuItem label="Search in chat" onClick={menu.onSearch} />
+                ) : null}
+                {menu?.onToggleStar ? (
+                  <MenuItem
+                    label={menu.starLabel ?? "Star conversation"}
+                    onClick={menu.onToggleStar}
+                  />
+                ) : null}
+                {menu?.onDeleteChat ? (
+                  <MenuItem
+                    label="Delete chat"
+                    danger
+                    onClick={menu.onDeleteChat}
+                  />
+                ) : null}
               </>
             ) : null}
             {group ? (
@@ -165,10 +196,19 @@ const HeaderActions = React.memo(function HeaderActions({
                   href={`/circles/${circleId}/media`}
                   label="Shared media"
                 />
-                <MenuItem label="Mute notifications" />
-                <MenuItem label="Pinned messages" />
-                <MenuItem label="Report circle" danger />
-                <MenuItem label="Leave circle" danger />
+                {menu?.onToggleMute ? (
+                  <MenuItem
+                    label={menu.muteLabel ?? "Mute notifications"}
+                    onClick={menu.onToggleMute}
+                  />
+                ) : null}
+                {menu?.onLeaveGroup ? (
+                  <MenuItem
+                    label="Leave circle"
+                    danger
+                    onClick={menu.onLeaveGroup}
+                  />
+                ) : null}
               </>
             ) : null}
           </ul>

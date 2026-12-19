@@ -1,8 +1,8 @@
-import { GroupInfoPageView } from "@/components/chat/chat-subpages";
+import { GroupInfoConnected } from '@/components/chat/group-info-connected'
 
-type PageProps = { params: Promise<{ circleId: string }> };
+type PageProps = { params: Promise<{ circleId: string }> }
 
 export default async function CircleInfoPage({ params }: PageProps) {
-  const { circleId } = await params;
-  return <GroupInfoPageView circleId={circleId} />;
+  const { circleId } = await params
+  return <GroupInfoConnected channelKey={circleId} />
 }

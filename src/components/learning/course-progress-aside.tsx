@@ -31,7 +31,7 @@ export function CourseProgressAside({
   variant,
   className,
 }: CourseProgressAsideProps) {
-  const { openEnroll, openCertificate } = useLearningUi();
+  const { openEnroll, openComplete } = useLearningUi();
   const progress = course.progress ?? 0;
   const completedLessons =
     variant === "complete"
@@ -134,7 +134,7 @@ export function CourseProgressAside({
             type="button"
             variant="brand"
             className="mt-4 h-11 w-full rounded-full font-bold"
-            onClick={openCertificate}
+            onClick={openComplete}
           >
             View Certificate
           </Button>

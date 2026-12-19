@@ -11,6 +11,15 @@ export type StartDmResponse = {
   type: string
 }
 
+export type CreateGroupChatBody = {
+  name: string
+  description?: string
+  photoUploadId?: string
+  memberIds: string[]
+}
+
+export type CreateGroupChatResponse = StartDmResponse
+
 export type ChatCallCredentials = {
   roomUrl: string
   token: string
