@@ -40,7 +40,6 @@ const ATTACH_DOCUMENT = "Document";
 const MAX_MEDIA_STAGED = 10;
 
 export const ChatComposer = React.memo(function ChatComposer({
-  mode,
   linkError,
   slowModeSeconds,
   showQuickReplies = true,

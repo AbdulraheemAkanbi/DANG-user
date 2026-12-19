@@ -94,7 +94,7 @@ export function CourseListRow({
           className="mt-auto h-9 rounded-full px-4"
           asChild
         >
-          <Link href={href}>{courseActionLabel(course)}</Link>
+          <Link href={href}>{courseActionLabel()}</Link>
         </Button>
       </div>
     </article>

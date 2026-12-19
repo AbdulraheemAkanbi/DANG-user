@@ -38,7 +38,7 @@ export function courseActionHref(course: CourseListItem): string {
   return `/learning/${encodeURIComponent(course.id)}`
 }
 
-export function courseActionLabel(_course: CourseListItem): string {
+export function courseActionLabel(): string {
   return 'View course'
 }
 

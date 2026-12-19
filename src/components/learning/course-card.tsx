@@ -97,7 +97,7 @@ export function CourseCard({
             className="h-9 w-full rounded-full px-4"
             asChild
           >
-            <Link href={href}>{courseActionLabel(course)}</Link>
+            <Link href={href}>{courseActionLabel()}</Link>
           </Button>
         </div>
       </div>
