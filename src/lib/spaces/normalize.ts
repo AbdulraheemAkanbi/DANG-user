@@ -6,6 +6,7 @@ import type {
   SpaceMeeting,
   SpaceMeetingMemberPreview,
   SpaceMember,
+  SpaceMemberRole,
 } from '@/lib/spaces-data'
 
 function asRecord(value: unknown): Record<string, unknown> | null {
@@ -305,6 +306,27 @@ export function normalizeSpaceDetail(raw: unknown): SpaceDetail | null {
   const moderators =
     normalizeSpaceModeratorsFromRow(body) ?? listItem.moderators
 
+  const membership = asRecord(body.membership)
+  const myRoleRaw = pickString(
+    body.myRole,
+    membership?.role,
+    body.memberRole,
+  ).toUpperCase()
+  const myRole: SpaceMemberRole | undefined =
+    myRoleRaw.includes('MOD')
+      ? 'MODERATOR'
+      : myRoleRaw
+        ? 'MEMBER'
+        : undefined
+
+  let pendingPostCount: number | null | undefined
+  if (body.pendingPostCount === null) {
+    pendingPostCount = null
+  } else {
+    const n = pickNumber(body.pendingPostCount)
+    pendingPostCount = n > 0 || body.pendingPostCount === 0 ? n : undefined
+  }
+
   return {
     ...listItem,
     spaceId: listItem.id,
@@ -318,6 +340,8 @@ export function normalizeSpaceDetail(raw: unknown): SpaceDetail | null {
     isMember,
     applicationPending,
     moderators,
+    myRole,
+    pendingPostCount,
   }
 }
 
@@ -414,6 +438,7 @@ export function normalizeSpaceMember(raw: unknown): SpaceMember | null {
 export function normalizeSpaceMembersPage(raw: unknown): {
   members: SpaceMember[]
   nextCursor: string | null
+  hasNext: boolean
 } {
   const root = asRecord(raw)
   const list = unwrapList(raw)
@@ -425,8 +450,10 @@ export function normalizeSpaceMembersPage(raw: unknown): {
     root
       ? pickString(root.nextCursor, root.cursor, root.next) || null
       : null
+  const hasNext =
+    pickBool(root?.hasNext) || Boolean(nextCursor)
 
-  return { members, nextCursor }
+  return { members, nextCursor, hasNext }
 }
 
 const POST_REACTION_VALUES = new Set([

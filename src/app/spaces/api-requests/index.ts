@@ -20,6 +20,8 @@ import {
   spacesListTabParam,
   type SpaceListTab,
 } from '@/lib/spaces/normalize'
+import { normalizeLiveJoinCredentials } from '@/lib/live-session/join-credentials'
+import { normalizeRaisedHands } from '@/lib/live-session/hands-normalize'
 import {
   useInfiniteQuery,
   useMutation,
@@ -112,7 +114,8 @@ export function useSpaceMembersInfiniteQuery(spaceId: string | null) {
       )
       return normalizeSpaceMembersPage(data)
     },
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    getNextPageParam: (last) =>
+      last.hasNext && last.nextCursor ? last.nextCursor : undefined,
   })
 }
 
@@ -172,13 +175,81 @@ export function useSpaceMeetingJoinMutation(spaceId: string) {
 
   return useMutation({
     mutationFn: async (eventId: string) => {
-      await request.post(`/spaces/${spaceId}/meetings/${eventId}/join`)
+      const { data } = await request.post<unknown>(
+        `/spaces/${spaceId}/meetings/${eventId}/join`,
+      )
+      const creds = normalizeLiveJoinCredentials(data)
+      if (!creds) {
+        throw new Error("Couldn't join this live room.")
+      }
+      return creds
     },
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: [SPACE_MEETINGS, spaceId] }),
         queryClient.invalidateQueries({ queryKey: [SPACE_POSTS, spaceId] }),
       ])
+    },
+  })
+}
+
+export function useEndSpaceLiveRoomMutation(spaceId: string, eventId: string) {
+  const request = useRequest()
+
+  return useMutation({
+    mutationFn: async () => {
+      await request.post(
+        `/spaces/${spaceId}/live-rooms/${eventId}/end`,
+      )
+    },
+  })
+}
+
+export function useSpaceLiveHandMutation(spaceId: string, eventId: string) {
+  const request = useRequest()
+
+  return useMutation({
+    mutationFn: async (raised: boolean) => {
+      if (raised) {
+        await request.post(`/spaces/${spaceId}/live-rooms/${eventId}/hand`)
+      } else {
+        await request.delete(`/spaces/${spaceId}/live-rooms/${eventId}/hand`)
+      }
+    },
+  })
+}
+
+export function useSpaceLiveHandsQuery(
+  spaceId: string,
+  eventId: string,
+  enabled = false,
+) {
+  const request = useRequest()
+
+  return useQuery({
+    queryKey: ['SPACE_LIVE_HANDS', spaceId, eventId],
+    enabled: Boolean(spaceId && eventId) && enabled,
+    queryFn: async () => {
+      const { data } = await request.get<unknown>(
+        `/spaces/${spaceId}/live-rooms/${eventId}/hands`,
+      )
+      return normalizeRaisedHands(data)
+    },
+    refetchInterval: enabled ? 8_000 : false,
+  })
+}
+
+export function useSpaceLiveSpeakerMutation(spaceId: string, eventId: string) {
+  const request = useRequest()
+
+  return useMutation({
+    mutationFn: async (action: { userId: string; invite: boolean }) => {
+      const path = `/spaces/${spaceId}/live-rooms/${eventId}/speakers/${action.userId}`
+      if (action.invite) {
+        await request.post(path)
+      } else {
+        await request.delete(path)
+      }
     },
   })
 }
@@ -245,6 +316,23 @@ export function useAcceptSpaceGuidelinesMutation(spaceId: string) {
     onSuccess: () => invalidateSpaceQueries(queryClient, spaceId),
   })
 }
+
+export {
+  useApproveSpacePostMutation,
+  useInviteSpaceMemberMutation,
+  useMemberSearchInfiniteQuery,
+  useSpaceMembersPickerInfiniteQuery,
+  MEMBER_PICKER_PAGE_SIZE,
+  usePinSpacePostMutation,
+  useRejectSpacePostMutation,
+  useRemoveSpacePostMutation,
+  useSpaceBlockMemberMutation,
+  useSpaceMemberRoleMutation,
+  useSpacePendingPostsInfiniteQuery,
+  useStartSpaceLiveRoomMutation,
+  useUnpinSpacePostMutation,
+} from '@/app/spaces/api-requests/moderation'
+export type { StartLiveRoomPayload } from '@/app/spaces/api-requests/moderation'
 
 export function useLeaveSpaceMutation(spaceId: string) {
   const request = useRequest()

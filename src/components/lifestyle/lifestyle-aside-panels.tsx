@@ -27,6 +27,7 @@ import {
 } from "@/app/(app)/lifestyle/api-requests/perks";
 import { ExternalShopLink } from "@/components/lifestyle/lifestyle-purchase-link";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   applicationToHistoryItem,
   testerQuoteToReview,
@@ -80,8 +81,19 @@ export function LifestyleAsideHub() {
         </div>
         <ul className="mt-3 space-y-3">
           {applications.length === 0 ? (
-            <li className="text-xs text-neutral-secondary">
-              No tester applications yet.
+            <li>
+              <EmptyState
+                compact
+                className="py-6"
+                icon={Hourglass}
+                title="No tester applications yet"
+                description="Apply when a drop is open — status shows up here."
+                actions={
+                  <Button variant="outline" size="sm" className="rounded-full" asChild>
+                    <Link href="/lifestyle/tester/apply">Become a tester</Link>
+                  </Button>
+                }
+              />
             </li>
           ) : (
             applications.slice(0, 4).map((app) => (
@@ -98,7 +110,15 @@ export function LifestyleAsideHub() {
         </div>
         <ul className="mt-3 space-y-3">
           {pastDrops.length === 0 ? (
-            <li className="text-xs text-neutral-secondary">No past drops yet.</li>
+            <li>
+              <EmptyState
+                compact
+                className="py-6"
+                icon={Package}
+                title="No past drops yet"
+                description="Previous Lifestyle drops will appear here after they close."
+              />
+            </li>
           ) : (
             pastDrops.map((drop) => (
               <li key={drop.id}>
@@ -228,7 +248,15 @@ export function LifestyleAsideFeedback() {
           {isPending ? (
             <li className="h-12 animate-pulse rounded-xl bg-neutral-surface" />
           ) : history.length === 0 ? (
-            <li className="text-xs text-neutral-secondary">No applications yet.</li>
+            <li>
+              <EmptyState
+                compact
+                className="py-6"
+                icon={Hourglass}
+                title="No applications yet"
+                description="Tester history appears here after you apply for a drop."
+              />
+            </li>
           ) : (
             history.map((item) => (
               <li key={item.id}>
@@ -285,7 +313,13 @@ function TestersSaidCard() {
       </div>
       <div className="mt-4 space-y-4">
         {reviews.length === 0 ? (
-          <p className="text-xs text-neutral-secondary">No quotes yet.</p>
+          <EmptyState
+            compact
+            className="py-4"
+            icon={MessageCircle}
+            title="No quotes yet"
+            description="Tester feedback for this drop will show here when it’s available."
+          />
         ) : (
           reviews.map((r) => (
             <ReviewCard key={r.id} review={r} />

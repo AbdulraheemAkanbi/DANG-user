@@ -1,65 +1,74 @@
-"use client";
+'use client'
 
-import * as React from "react";
-import Link from "next/link";
-import { ChevronRight, Headphones, MessageSquare } from "lucide-react";
+import * as React from 'react'
+import Link from 'next/link'
+import { ChevronRight, Headphones, MessageSquare } from 'lucide-react'
 
-import type { HelpTopicSlug } from "@/lib/help-data";
 import {
-  getRequestSummary,
-  HELP_TOPICS,
-  OTHER_CONTACT_WAYS,
-} from "@/lib/help-data";
-import { cn } from "@/lib/utils";
+  useHelpCategoriesQuery,
+  useSupportReplyTimeQuery,
+  useSupportTicketCountsQuery,
+} from '@/app/(app)/help/api-requests'
+import { OTHER_CONTACT_WAYS } from '@/lib/help-data'
+import {
+  helpCategoryIcon,
+  helpCategoryIconStyles,
+} from '@/lib/help/category-icon'
+import { cn } from '@/lib/utils'
 
 export const HelpTopicsAside = React.memo(function HelpTopicsAside({
-  activeSlug,
+  activeCategoryId,
 }: {
-  activeSlug?: HelpTopicSlug;
+  activeCategoryId?: string
 }) {
+  const categoriesQuery = useHelpCategoriesQuery()
+  const categories = categoriesQuery.data ?? []
+
   return (
     <div className="rounded-[20px] border border-neutral-border bg-neutral-white p-4">
       <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-placeholder">
         Help topics
       </p>
       <ul className="mt-3 space-y-1">
-        {HELP_TOPICS.map((topic) => {
-          const active = topic.slug === activeSlug;
-          const Icon = topic.icon;
+        {categories.map((topic) => {
+          const active = topic.id === activeCategoryId
+          const Icon = helpCategoryIcon(topic.icon)
+          const visual = helpCategoryIconStyles(topic.color)
           return (
-            <li key={topic.slug}>
+            <li key={topic.id}>
               <Link
-                href={`/help/topics/${topic.slug}`}
+                href={`/help/topics/${topic.id}`}
                 className={cn(
-                  "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors",
+                  'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
                   active
-                    ? "bg-primary-50 text-primary-700"
-                    : "text-neutral-dark hover:bg-neutral-surface"
+                    ? 'bg-primary-50 text-primary-700'
+                    : 'text-neutral-dark hover:bg-neutral-surface',
                 )}
               >
                 <span
-                  className={cn(
-                    "inline-flex size-8 shrink-0 items-center justify-center rounded-lg",
-                    topic.iconBg
-                  )}
+                  className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg"
+                  style={visual.style}
                 >
-                  <Icon className={cn("size-4", topic.iconColor)} />
+                  <Icon className="size-4" />
                 </span>
-                <span className="min-w-0 flex-1 truncate">{topic.title}</span>
+                <span className="min-w-0 flex-1 truncate">{topic.name}</span>
                 {active ? (
                   <ChevronRight className="size-4 shrink-0 text-primary-500" />
                 ) : null}
               </Link>
             </li>
-          );
+          )
         })}
       </ul>
     </div>
-  );
-});
+  )
+})
 
 export const HelpMyRequestsCard = React.memo(function HelpMyRequestsCard() {
-  const { open, resolved } = getRequestSummary();
+  const countsQuery = useSupportTicketCountsQuery()
+  const open = countsQuery.data?.open ?? countsQuery.data?.inProgress ?? 0
+  const resolved = countsQuery.data?.resolved ?? 0
+
   return (
     <Link
       href="/help/requests"
@@ -73,15 +82,21 @@ export const HelpMyRequestsCard = React.memo(function HelpMyRequestsCard() {
           My Requests
         </span>
         <span className="text-xs text-neutral-secondary">
-          {open} open · {resolved} resolved
+          {countsQuery.isPending ? (
+            <span className="inline-block h-3 w-28 animate-pulse rounded bg-neutral-surface" />
+          ) : (
+            `${open} open · ${resolved} resolved`
+          )}
         </span>
       </span>
       <ChevronRight className="size-4 text-neutral-placeholder" />
     </Link>
-  );
-});
+  )
+})
 
 export const HelpContactAside = React.memo(function HelpContactAside() {
+  const replyTime = useSupportReplyTimeQuery()
+
   return (
     <div className="flex flex-col gap-4">
       <div className="rounded-[20px] border border-neutral-border bg-neutral-white p-4">
@@ -94,22 +109,26 @@ export const HelpContactAside = React.memo(function HelpContactAside() {
               <>
                 <span
                   className={cn(
-                    "inline-flex size-10 shrink-0 items-center justify-center rounded-xl",
-                    way.iconBg
+                    'inline-flex size-10 shrink-0 items-center justify-center rounded-xl',
+                    way.iconBg,
                   )}
                 >
-                  <Headphones className={cn("size-4", way.iconColor)} />
+                  <Headphones className={cn('size-4', way.iconColor)} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold">{way.label}</span>
-                  <span className="text-xs text-neutral-secondary">{way.sub}</span>
+                  <span className="text-xs text-neutral-secondary">
+                    {way.label === 'Live chat' && replyTime.data
+                      ? replyTime.data.label
+                      : way.sub}
+                  </span>
                 </span>
                 <ChevronRight className="size-4 text-neutral-placeholder" />
               </>
-            );
+            )
             return (
               <li key={way.label}>
-                {"href" in way && way.href ? (
+                {'href' in way && way.href ? (
                   <Link
                     href={way.href}
                     className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-neutral-surface"
@@ -125,7 +144,7 @@ export const HelpContactAside = React.memo(function HelpContactAside() {
                   </button>
                 )}
               </li>
-            );
+            )
           })}
         </ul>
       </div>
@@ -134,10 +153,10 @@ export const HelpContactAside = React.memo(function HelpContactAside() {
           ⏱
         </span>
         <p>
-          We usually reply within 24 hours. You&apos;ll get updates by email
-          and in-app.
+          {replyTime.data?.label
+            ?? "We usually reply within 24 hours. You'll get updates by email and in-app."}
         </p>
       </div>
     </div>
-  );
-});
+  )
+})

@@ -40,6 +40,30 @@ function patchNotificationsCache(
 
 const PAGE_SIZE = 20
 
+/** Moderator space Overview — recent activity preview */
+export const SPACE_NOTIFICATIONS_PREVIEW_LIMIT = 8
+
+export function useSpaceNotificationsPreviewQuery(
+  spaceId: string | null,
+  enabled = true,
+) {
+  const request = useRequest()
+
+  return useQuery({
+    queryKey: [NOTIFICATIONS, 'space-preview', spaceId],
+    enabled: Boolean(spaceId) && enabled,
+    queryFn: async () => {
+      const { data } = await request.get<unknown>('/notifications', {
+        params: {
+          spaceId,
+          limit: SPACE_NOTIFICATIONS_PREVIEW_LIMIT,
+        },
+      })
+      return normalizeNotificationsPage(data)
+    },
+  })
+}
+
 export function useNotificationsInfiniteQuery(tab: NotificationTabId) {
   const request = useRequest()
   const typeFilter = notificationTypeQueryForTab(tab)

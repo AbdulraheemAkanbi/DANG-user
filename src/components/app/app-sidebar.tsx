@@ -18,6 +18,7 @@ import {
   Users,
 } from "lucide-react";
 
+import { useChallengesNavBadge } from "@/components/challenges/use-challenges-nav-badge";
 import { useChatNavUnread } from "@/components/chat/use-chat-nav-unread";
 import { SidebarAccountMenu } from "@/components/app/sidebar-account-menu";
 import { Avatar } from "@/components/ui/avatar";
@@ -34,7 +35,7 @@ const NAV = [
   { href: "/sisters-near-you", label: "Sisters Near You", icon: MapPin },
   { href: "/learning", label: "Learning Hub", icon: BookOpen },
   { href: "/lifestyle", label: "Dang Lifestyle", icon: Sparkles },
-  { href: "/challenges", label: "Challenges", icon: Trophy, badge: 12 },
+  { href: "/challenges", label: "Challenges", icon: Trophy },
   { href: "#more", label: "More", icon: MoreHorizontal },
 ] as const;
 
@@ -53,6 +54,7 @@ export const AppSidebar = React.memo(function AppSidebar({
 }: AppSidebarProps) {
   const pathname = usePathname();
   const chatUnread = useChatNavUnread();
+  const challengesPending = useChallengesNavBadge();
 
   return (
     <aside
@@ -87,14 +89,12 @@ export const AppSidebar = React.memo(function AppSidebar({
       <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto">
         {NAV.map((item) => {
           const { href, label, icon: Icon } = item;
-          const badge =
-            href === "/chat"
-              ? chatUnread > 0
-                ? chatUnread
-                : undefined
-              : "badge" in item
-                ? item.badge
-                : undefined;
+          let badge: number | undefined;
+          if (href === "/chat") {
+            badge = chatUnread > 0 ? chatUnread : undefined;
+          } else if (href === "/challenges") {
+            badge = challengesPending > 0 ? challengesPending : undefined;
+          }
           const active =
             href === "/home"
               ? pathname.startsWith("/home") ||

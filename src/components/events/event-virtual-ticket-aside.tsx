@@ -1,9 +1,12 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { Link2, Ticket } from "lucide-react";
 
+import { Button } from "@/components/ui/button";
 import type { DangEvent } from "@/lib/events-data";
+import { eventLivePath } from "@/lib/live-session/paths";
 
 export const EventVirtualTicketAside = React.memo(function EventVirtualTicketAside({
   event,
@@ -51,6 +54,18 @@ export const EventVirtualTicketAside = React.memo(function EventVirtualTicketAsi
           )}
         </span>
       </div>
+
+      {event.hasLiveRoom ? (
+        <Button variant="brand" className="mt-5 w-full rounded-full" asChild>
+          <Link href={eventLivePath(event.id, { phase: "waiting" })}>
+            Join live room
+          </Link>
+        </Button>
+      ) : (
+        <p className="mt-5 text-xs text-neutral-secondary">
+          The in-app live room is not enabled for this event yet.
+        </p>
+      )}
     </aside>
   );
 });

@@ -8,14 +8,12 @@ import { LeaderboardRow } from "@/components/challenges/leaderboard-row";
 import { ChallengesProgressBar } from "@/components/challenges/challenges-progress-bar";
 import type {
   ChallengesTabId,
+  LeaderboardEntry,
   LeaderboardRange,
   UserChallengesStats,
 } from "@/lib/challenges-data";
-import {
-  TOP_MONTH_LEADERBOARD,
-  WEEKDAYS,
-  getYourLeaderboardRow,
-} from "@/lib/challenges-data";
+import { streakEndedCopy } from "@/lib/challenges/streak-ended-copy";
+import { WEEKDAYS, getYourLeaderboardRow } from "@/lib/challenges-data";
 import { cn } from "@/lib/utils";
 
 export const ChallengesAsidePointsCard = React.memo(
@@ -56,17 +54,20 @@ export const ChallengesAsideStreakCard = React.memo(
         : stats.streak >= 7
           ? 7
           : stats.streak;
+    const streakLostAside = stats.showStreakLost
+      ? streakEndedCopy(stats.streakEndedMessage)
+      : null;
 
     return (
       <section className="dang-surface w-full bg-neutral-white p-4">
-        {stats.showStreakLost ? (
+        {streakLostAside ? (
           <>
             <p className="flex items-center gap-2 text-sm font-bold text-neutral-black">
               <Flame className="size-4 text-neutral-placeholder" />
               Streak reset
             </p>
             <p className="mt-1 text-xs text-neutral-secondary">
-              You missed Sunday. Check in to start again.
+              {streakLostAside.asideDetail}
             </p>
           </>
         ) : (
@@ -126,14 +127,24 @@ function Template({
 export const ChallengesAsideTopMonth = React.memo(function ChallengesAsideTopMonth({
   stats,
   searchQuery,
+  preview,
+  youRow,
+  loading,
+  apiOnly,
 }: {
   stats: UserChallengesStats;
   searchQuery?: string;
+  preview?: LeaderboardEntry[];
+  youRow?: LeaderboardEntry;
+  loading?: boolean;
+  apiOnly?: boolean;
 }) {
-  const you = getYourLeaderboardRow(stats, "month");
+  const you = youRow ?? getYourLeaderboardRow(stats, "month");
   const href = searchQuery
     ? `/challenges?${searchQuery}&tab=leaderboard`
     : "/challenges?tab=leaderboard";
+  const rows = preview ?? [];
+  const empty = Boolean(apiOnly && !loading && rows.length === 0);
 
   return (
     <section className="dang-surface w-full bg-neutral-white p-4">
@@ -146,25 +157,30 @@ export const ChallengesAsideTopMonth = React.memo(function ChallengesAsideTopMon
           Full board
         </Link>
       </div>
-      <ul className="mt-3 space-y-2">
-        {TOP_MONTH_LEADERBOARD.map((e) => (
-          <li key={e.id}>
-            <LeaderboardRow
-              entry={e}
-              variant="compact"
-              showTrophy={e.rank === 1}
-              className="border-0 bg-transparent px-0 py-2"
-            />
+      {loading ? (
+        <p className="mt-3 text-xs text-neutral-secondary">Loading…</p>
+      ) : null}
+      {empty ? (
+        <p className="mt-3 text-xs text-neutral-secondary">
+          No rankings yet this month.
+        </p>
+      ) : (
+        <ul className="mt-3 space-y-2">
+          {rows.map((e) => (
+            <li key={e.id}>
+              <LeaderboardRow
+                entry={e}
+                variant="compact"
+                showTrophy={e.rank === 1}
+                className="border-0 bg-transparent px-0 py-2"
+              />
+            </li>
+          ))}
+          <li>
+            <LeaderboardRow entry={you} variant="you" className="border-0" />
           </li>
-        ))}
-        <li>
-          <LeaderboardRow
-            entry={you}
-            variant="you"
-            className="border-0"
-          />
-        </li>
-      </ul>
+        </ul>
+      )}
     </section>
   );
 });
@@ -182,7 +198,9 @@ export const ChallengesAsideJulyBadge = React.memo(function ChallengesAsideJulyB
   return (
     <section className="dang-surface w-full bg-neutral-white p-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-bold text-neutral-black">July badge</h2>
+        <h2 className="text-sm font-bold text-neutral-black">
+          {stats.monthLabel ?? "Monthly"} badge
+        </h2>
         {onAllBadges ? (
           <button
             type="button"
@@ -202,10 +220,12 @@ export const ChallengesAsideJulyBadge = React.memo(function ChallengesAsideJulyB
       </div>
       <div className="mt-3 flex gap-3">
         <span className="flex size-12 items-center justify-center rounded-xl bg-yellow-50 text-2xl">
-          🌻
+          {stats.badgeEmoji ?? "🌻"}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-neutral-black">The Bloom Badge</p>
+          <p className="text-sm font-bold text-neutral-black">
+            {stats.badgeTitle ?? "Monthly badge"}
+          </p>
           <p className="text-xs text-neutral-secondary">
             {stats.julyBadgeCurrent} of {stats.julyBadgeTotal} challenges
           </p>
@@ -217,7 +237,10 @@ export const ChallengesAsideJulyBadge = React.memo(function ChallengesAsideJulyB
         </div>
       </div>
       <p className="mt-3 text-xs text-neutral-secondary">
-        {remaining} more to earn it. {stats.julyDaysLeft} days left in July.
+        {remaining} more to earn it.
+        {stats.julyDaysLeft > 0
+          ? ` ${stats.julyDaysLeft} days left in ${stats.monthLabel ?? "this month"}.`
+          : null}
       </p>
     </section>
   );
@@ -234,7 +257,10 @@ export const ChallengesAsideYourPosition = React.memo(
     const rank = range === "all" ? stats.allTimeRank : stats.monthRank;
     const total = range === "all" ? stats.allTimeTotal : stats.monthTotal;
     const points = range === "all" ? stats.allTimePoints : stats.monthPoints;
-    const period = range === "all" ? "all time" : "in July";
+    const period =
+      range === "all"
+        ? "all time"
+        : `in ${stats.monthLabel ?? "this month"}`;
 
     return (
       <section className="dang-surface w-full bg-neutral-white p-4 sm:p-5">
@@ -252,9 +278,10 @@ export const ChallengesAsideYourPosition = React.memo(
             </p>
           </div>
         </div>
-        {rank > 1 && range === "month" ? (
+        {rank > 1 && range === "month" && stats.monthPointsToPass ? (
           <p className="mt-4 rounded-xl bg-primary-50 px-3 py-2 text-xs font-medium text-primary-700">
-            📈 5 more points puts you {rank - 1}th
+            📈 {stats.monthPointsToPass} more points puts you {rank - 1}
+            {rank - 1 === 1 ? "st" : rank - 1 === 2 ? "nd" : rank - 1 === 3 ? "rd" : "th"}
           </p>
         ) : null}
         {rank > 1 && range === "all" ? (
@@ -273,12 +300,20 @@ export function ChallengesAside({
   range = "month",
   searchQuery,
   variant = "default",
+  monthLeaderboardPreview,
+  monthLeaderboardYou,
+  monthLeaderboardLoading,
+  useApiLeaderboardOnly,
 }: {
   stats: UserChallengesStats;
   tab: ChallengesTabId;
   range?: LeaderboardRange;
   searchQuery?: string;
   variant?: "default" | "how-it-works" | "points";
+  monthLeaderboardPreview?: LeaderboardEntry[];
+  monthLeaderboardYou?: LeaderboardEntry;
+  monthLeaderboardLoading?: boolean;
+  useApiLeaderboardOnly?: boolean;
 }) {
   const showPosition =
     tab === "leaderboard" &&
@@ -297,7 +332,14 @@ export function ChallengesAside({
       {variant === "how-it-works" ? (
         <AsideAlsoReadingInline />
       ) : (
-        <ChallengesAsideTopMonth stats={stats} searchQuery={searchQuery} />
+        <ChallengesAsideTopMonth
+          stats={stats}
+          searchQuery={searchQuery}
+          preview={monthLeaderboardPreview}
+          youRow={monthLeaderboardYou}
+          loading={monthLeaderboardLoading}
+          apiOnly={useApiLeaderboardOnly}
+        />
       )}
       <ChallengesAsideJulyBadge stats={stats} />
     </>

@@ -65,6 +65,10 @@ export type DangEvent = {
   parkingInfo?: string;
   emergencyContact?: string;
   organizerContact?: string;
+  /** API: Daily live room provisioned for this event. */
+  hasLiveRoom?: boolean;
+  /** API: session started (live now). */
+  liveStartedAt?: string;
 };
 
 export type AgendaItem = {

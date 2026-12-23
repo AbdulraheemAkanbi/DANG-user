@@ -7,6 +7,7 @@ import {
 import { validateProfileImageFile } from '@/lib/uploads/validate-image-file'
 import { validateChatGroupPhotoFile } from '@/lib/uploads/validate-chat-group-photo'
 import { validatePostMediaFile } from '@/lib/uploads/validate-post-media-file'
+import { validateSupportAttachmentFile } from '@/lib/uploads/validate-support-attachment'
 import type { ProfileUploadPurpose, UploadPurpose } from '@/types/uploads'
 
 export type UploadMemberFileOptions = {
@@ -111,6 +112,20 @@ export async function uploadPostMedia(
     'POST_MEDIA',
     file,
     validatePostMediaFile,
+    options,
+  )
+}
+
+export async function uploadSupportAttachment(
+  request: AxiosInstance,
+  file: File,
+  options?: UploadMemberFileOptions,
+): Promise<{ uploadId: string; fileUrl?: string }> {
+  return uploadMemberFile(
+    request,
+    'SUPPORT_ATTACHMENT',
+    file,
+    validateSupportAttachmentFile,
     options,
   )
 }

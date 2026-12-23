@@ -1,69 +1,134 @@
-"use client";
+'use client'
 
-import * as React from "react";
-import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import * as React from 'react'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
 import {
   CheckCircle2,
   ChevronLeft,
   Clock,
   FileText,
+  Inbox,
   Plus,
   Search,
-} from "lucide-react";
+} from 'lucide-react'
 
-import { HelpBreadcrumbs } from "@/components/help/help-breadcrumbs";
-import { HelpRequestRow } from "@/components/help/help-request-row";
-import { Button } from "@/components/ui/button";
 import {
-  filterRequests,
-  getRequestSummary,
-  parseRequestsTab,
-  SUPPORT_REQUESTS,
-  type RequestsTabFilter,
-} from "@/lib/help-data";
-import { cn } from "@/lib/utils";
+  useSupportTicketCountsQuery,
+  useSupportTicketsQuery,
+} from '@/app/(app)/help/api-requests'
+import { HelpBreadcrumbs } from '@/components/help/help-breadcrumbs'
+import { HelpRequestRow } from '@/components/help/help-request-row'
+import {
+  HelpRequestsKpiSkeleton,
+  HelpRequestsListSkeleton,
+} from '@/components/ui/content-skeleton'
+import { EmptyState } from '@/components/ui/empty-state'
+import { PagePagination } from '@/components/ui/page-pagination'
+import { Button } from '@/components/ui/button'
+import { parseRequestsTab, type RequestsTabFilter } from '@/lib/help-data'
+import { cn } from '@/lib/utils'
 
 const TABS: { id: RequestsTabFilter; label: string }[] = [
-  { id: "all", label: "All" },
-  { id: "in_progress", label: "In Progress" },
-  { id: "resolved", label: "Resolved" },
-];
+  { id: 'all', label: 'All' },
+  { id: 'in_progress', label: 'In Progress' },
+  { id: 'resolved', label: 'Resolved' },
+]
 
-function tabCount(id: RequestsTabFilter) {
-  if (id === "all") return SUPPORT_REQUESTS.length;
-  if (id === "resolved")
-    return SUPPORT_REQUESTS.filter((r) => r.status === "resolved").length;
-  return SUPPORT_REQUESTS.filter(
-    (r) =>
-      r.status === "in_progress" ||
-      r.status === "not_resolved" ||
-      r.status === "requires_action"
-  ).length;
+const DEFAULT_PAGE_SIZE = 20
+
+function parsePage(value: string | null): number {
+  const n = Number(value)
+  return Number.isFinite(n) && n >= 1 ? Math.floor(n) : 1
 }
 
 export function HelpRequestsView() {
-  const searchParams = useSearchParams();
-  const router = useRouter();
-  const tab = parseRequestsTab(searchParams.get("tab"));
-  const [query, setQuery] = React.useState("");
-  const summary = getRequestSummary();
-  const list = filterRequests(tab, query);
+  const searchParams = useSearchParams()
+  const router = useRouter()
+  const tab = parseRequestsTab(searchParams.get('tab'))
+  const page = parsePage(searchParams.get('page'))
+  const [pageSize, setPageSize] = React.useState(DEFAULT_PAGE_SIZE)
+  const [query, setQuery] = React.useState('')
+  const [debouncedQuery, setDebouncedQuery] = React.useState('')
+
+  React.useEffect(() => {
+    const id = window.setTimeout(() => setDebouncedQuery(query), 300)
+    return () => window.clearTimeout(id)
+  }, [query])
+
+  React.useEffect(() => {
+    setQuery('')
+    setDebouncedQuery('')
+  }, [tab])
+
+  const countsQuery = useSupportTicketCountsQuery()
+  const ticketsQuery = useSupportTicketsQuery(
+    tab,
+    debouncedQuery,
+    page,
+    pageSize,
+  )
+  const counts = countsQuery.data
+  const pageData = ticketsQuery.data
+  const list = pageData?.items ?? []
+  const totalPages = pageData?.totalPages ?? 1
+
+  const countsLoading = countsQuery.isPending
+  const listLoading = ticketsQuery.isPending || ticketsQuery.isFetching
+
+  const pushParams = React.useCallback(
+    (next: { tab?: RequestsTabFilter; page?: number }) => {
+      const params = new URLSearchParams(searchParams.toString())
+      const nextTab = next.tab ?? tab
+      if (nextTab === 'all') params.delete('tab')
+      else params.set('tab', nextTab)
+      const nextPage = next.page ?? page
+      if (nextPage <= 1) params.delete('page')
+      else params.set('page', String(nextPage))
+      const q = params.toString()
+      router.push(q ? `/help/requests?${q}` : '/help/requests')
+    },
+    [router, searchParams, tab, page],
+  )
 
   const setTab = (id: RequestsTabFilter) => {
-    const next = new URLSearchParams(searchParams.toString());
-    if (id === "all") next.delete("tab");
-    else next.set("tab", id);
-    const q = next.toString();
-    router.push(q ? `/help/requests?${q}` : "/help/requests");
-  };
+    pushParams({ tab: id, page: 1 })
+  }
+
+  const setPage = (nextPage: number) => {
+    pushParams({ page: nextPage })
+  }
+
+  const tabCount = (id: RequestsTabFilter) => {
+    if (countsLoading) return '…'
+    if (!counts) return '0'
+    if (id === 'all') return counts.total
+    if (id === 'resolved') return counts.resolved
+    return counts.inProgress
+  }
+
+  const summary = counts ?? { total: 0, inProgress: 0, resolved: 0, open: 0 }
+
+  const emptyTitle =
+    debouncedQuery.trim()
+      ? 'No matching requests'
+      : tab === 'resolved'
+        ? 'No resolved requests yet'
+        : tab === 'in_progress'
+          ? 'Nothing in progress'
+          : 'No support requests yet'
+
+  const emptyDescription =
+    debouncedQuery.trim()
+      ? 'Try another search term or clear the box to see all requests.'
+      : 'When you contact support, your tickets will show up here so you can track replies.'
 
   return (
     <div className="w-full px-4 pb-10 pt-2 sm:px-6">
       <HelpBreadcrumbs
         items={[
-          { label: "Help & Support", href: "/help" },
-          { label: "My Requests" },
+          { label: 'Help & Support', href: '/help' },
+          { label: 'My Requests' },
         ]}
         className="mb-4"
       />
@@ -92,24 +157,30 @@ export function HelpRequestsView() {
       </div>
 
       <ul className="mt-6 grid gap-3 sm:grid-cols-3">
-        <KpiCard
-          label="Total requests"
-          value={summary.total}
-          icon={FileText}
-          tone="violet"
-        />
-        <KpiCard
-          label="In progress"
-          value={summary.inProgress}
-          icon={Clock}
-          tone="orange"
-        />
-        <KpiCard
-          label="Resolved"
-          value={summary.resolved}
-          icon={CheckCircle2}
-          tone="emerald"
-        />
+        {countsLoading ? (
+          <HelpRequestsKpiSkeleton />
+        ) : (
+          <>
+            <KpiCard
+              label="Total requests"
+              value={summary.total}
+              icon={FileText}
+              tone="violet"
+            />
+            <KpiCard
+              label="In progress"
+              value={summary.inProgress}
+              icon={Clock}
+              tone="orange"
+            />
+            <KpiCard
+              label="Resolved"
+              value={summary.resolved}
+              icon={CheckCircle2}
+              tone="emerald"
+            />
+          </>
+        )}
       </ul>
 
       <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -118,7 +189,7 @@ export function HelpRequestsView() {
           className="flex gap-6 border-b border-neutral-border"
         >
           {TABS.map((t) => {
-            const active = tab === t.id;
+            const active = tab === t.id
             return (
               <button
                 key={t.id}
@@ -127,10 +198,10 @@ export function HelpRequestsView() {
                 aria-selected={active}
                 onClick={() => setTab(t.id)}
                 className={cn(
-                  "relative pb-3 text-sm font-medium",
+                  'relative pb-3 text-sm font-medium',
                   active
-                    ? "font-bold text-primary-600"
-                    : "text-neutral-secondary"
+                    ? 'font-bold text-primary-600'
+                    : 'text-neutral-secondary',
                 )}
               >
                 {t.label} ({tabCount(t.id)})
@@ -138,34 +209,63 @@ export function HelpRequestsView() {
                   <span className="absolute bottom-0 left-0 right-0 h-0.5 rounded-full bg-primary-500" />
                 ) : null}
               </button>
-            );
+            )
           })}
         </div>
         <div className="relative w-full sm:max-w-xs">
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-placeholder" />
           <input
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value)
+              if (page > 1) pushParams({ page: 1 })
+            }}
             placeholder="Search requests..."
             className="w-full rounded-full border border-neutral-border py-2.5 pl-10 pr-3 text-sm outline-none focus:border-primary-400"
           />
         </div>
       </div>
 
-      <ul className="mt-6 space-y-3">
-        {list.map((r) => (
-          <li key={r.id}>
-            <HelpRequestRow request={r} />
-          </li>
-        ))}
-        {list.length === 0 ? (
-          <li className="rounded-2xl border border-dashed border-neutral-border py-12 text-center text-sm text-neutral-secondary">
-            No requests match your filters.
-          </li>
-        ) : null}
-      </ul>
+      {listLoading ? (
+        <HelpRequestsListSkeleton rows={4} />
+      ) : list.length === 0 ? (
+        <EmptyState
+          className="mt-6"
+          icon={Inbox}
+          title={emptyTitle}
+          description={emptyDescription}
+          actions={
+            <Button variant="brand" asChild>
+              <Link href="/help/contact">Contact support</Link>
+            </Button>
+          }
+        />
+      ) : (
+        <>
+          <ul className="mt-6 space-y-3">
+            {list.map((r) => (
+              <li key={r.id}>
+                <HelpRequestRow request={r} />
+              </li>
+            ))}
+          </ul>
+          <footer className="mt-6 border-t border-neutral-border pt-4">
+            <PagePagination
+              page={pageData?.page ?? page}
+              pageSize={pageData?.pageSize ?? pageSize}
+              totalPages={totalPages}
+              disabled={ticketsQuery.isFetching}
+              onPageChange={setPage}
+              onPageSizeChange={(size) => {
+                setPageSize(size)
+                pushParams({ page: 1 })
+              }}
+            />
+          </footer>
+        </>
+      )}
     </div>
-  );
+  )
 }
 
 function KpiCard({
@@ -174,22 +274,22 @@ function KpiCard({
   icon: Icon,
   tone,
 }: {
-  label: string;
-  value: number;
-  icon: React.ComponentType<{ className?: string }>;
-  tone: "violet" | "orange" | "emerald";
+  label: string
+  value: number
+  icon: React.ComponentType<{ className?: string }>
+  tone: 'violet' | 'orange' | 'emerald'
 }) {
   const bg = {
-    violet: "bg-violet-100 text-violet-600",
-    orange: "bg-orange-100 text-orange-600",
-    emerald: "bg-emerald-100 text-emerald-600",
-  }[tone];
+    violet: 'bg-violet-100 text-violet-600',
+    orange: 'bg-orange-100 text-orange-600',
+    emerald: 'bg-emerald-100 text-emerald-600',
+  }[tone]
   return (
     <li className="flex items-center gap-3 rounded-2xl border border-neutral-border bg-neutral-white px-4 py-4">
       <span
         className={cn(
-          "inline-flex size-11 items-center justify-center rounded-xl",
-          bg
+          'inline-flex size-11 items-center justify-center rounded-xl',
+          bg,
         )}
       >
         <Icon className="size-5" />
@@ -199,5 +299,5 @@ function KpiCard({
         <span className="text-xl font-bold">{value}</span>
       </span>
     </li>
-  );
+  )
 }

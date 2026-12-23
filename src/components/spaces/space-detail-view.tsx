@@ -19,6 +19,7 @@ import {
   useApplySpaceMutation,
   useJoinSpaceMutation,
   useLeaveSpaceMutation,
+  useInviteSpaceMemberMutation,
   useSpacePostsInfiniteQuery,
 } from "@/app/spaces/api-requests";
 import { FeedInfiniteScrollFooter } from "@/components/feed/feed-infinite-scroll-footer";
@@ -31,18 +32,26 @@ import { SpaceJoinGate } from "@/components/spaces/space-join-gate";
 import { SpaceLeaveModal } from "@/components/spaces/space-leave-modal";
 import { SpaceRulesModal } from "@/components/spaces/space-rules-modal";
 import { SpaceLiveCard } from "@/components/spaces/space-live-card";
-import { SpaceLiveRoomModal } from "@/components/spaces/space-live-room-modal";
+import { SpaceCreateLiveRoomModal } from "@/components/spaces/moderator/space-create-live-room-modal";
+import { SpaceManageModeratorsModal } from "@/components/spaces/moderator/space-manage-moderators-modal";
+import { SpaceMemberPickerModal } from "@/components/spaces/moderator/space-member-picker-modal";
+import {
+  SpaceModeratorActionSheet,
+  type SpaceModeratorAction,
+} from "@/components/spaces/moderator/space-moderator-action-sheet";
+import { SpaceOverviewPanel } from "@/components/spaces/moderator/space-overview-panel";
 import { SpaceUpcomingMeetings } from "@/components/spaces/space-upcoming-meetings";
 import { PostCardSkeleton } from "@/components/ui/content-skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getApiErrorMessage, handleApiError } from "@/lib/api-error";
 import { spaceDetailPath } from "@/lib/spaces/normalize";
-import type { SpaceDetail } from "@/lib/spaces-data";
+import { isSpaceModerator, type SpaceDetail } from "@/lib/spaces-data";
 import { cn } from "@/lib/utils";
 
-const FEED_TABS = ["Trending", "New", "Media"] as const;
+const MEMBER_FEED_TABS = ["Trending", "New", "Media"] as const;
+const MOD_FEED_TABS = ["Overview", ...MEMBER_FEED_TABS] as const;
 
-type FeedTab = (typeof FEED_TABS)[number];
+type FeedTab = (typeof MOD_FEED_TABS)[number];
 
 const FEED_TAB_EMPTY: Record<
   FeedTab,
@@ -66,6 +75,11 @@ const FEED_TAB_EMPTY: Record<
     description:
       "Photos and videos shared in this space will show up in this tab.",
   },
+  Overview: {
+    icon: TrendingUp,
+    title: "Overview",
+    description: "",
+  },
 };
 
 type SpaceDetailViewProps = {
@@ -81,20 +95,30 @@ export const SpaceDetailView = React.memo(function SpaceDetailView({
 
   const [rulesOpen, setRulesOpen] = React.useState(false);
   const [createOpen, setCreateOpen] = React.useState(false);
-  const [tab, setTab] = React.useState<(typeof FEED_TABS)[number]>("Trending");
+  const isModerator = isSpaceModerator(space);
+  const feedTabs = isModerator ? MOD_FEED_TABS : MEMBER_FEED_TABS;
+  const [tab, setTab] = React.useState<FeedTab>(
+    isModerator ? "Overview" : "Trending",
+  );
+  const [modSheetOpen, setModSheetOpen] = React.useState(false);
+  const [liveRoomOpen, setLiveRoomOpen] = React.useState(false);
+  const [manageModsOpen, setManageModsOpen] = React.useState(false);
+  const [inviteMembersOpen, setInviteMembersOpen] = React.useState(false);
+  const inviteMembersMutation = useInviteSpaceMemberMutation(spaceId);
   const [joining, setJoining] = React.useState(false);
   const [leaveOpen, setLeaveOpen] = React.useState(false);
-  const [liveOpen, setLiveOpen] = React.useState(false);
-
   const router = useRouter();
   const joinMutation = useJoinSpaceMutation(spaceId);
   const leaveMutation = useLeaveSpaceMutation(spaceId);
   const applyMutation = useApplySpaceMutation(spaceId);
   const acceptGuidelinesMutation = useAcceptSpaceGuidelinesMutation(spaceId);
 
+  const feedTabForApi =
+    tab === "Overview" ? "Trending" : tab;
+
   const postsQuery = useSpacePostsInfiniteQuery(
-    joined ? spaceId : null,
-    tab,
+    joined && tab !== "Overview" ? spaceId : null,
+    feedTabForApi,
   );
 
   const posts = React.useMemo(
@@ -177,7 +201,27 @@ export const SpaceDetailView = React.memo(function SpaceDetailView({
     }
   }, [leaveMutation, router, space.name]);
 
-  const showPromoCards = tab === "Trending";
+  const showPromoCards = tab === "Trending" || tab === "Overview";
+  const showFeedPosts = tab !== "Overview";
+
+  const onModeratorAction = React.useCallback((action: SpaceModeratorAction) => {
+    switch (action) {
+      case "create-post":
+        setCreateOpen(true);
+        break;
+      case "create-live":
+        setLiveRoomOpen(true);
+        break;
+      case "invite-moderators":
+        setManageModsOpen(true);
+        break;
+      case "invite-members":
+        setInviteMembersOpen(true);
+        break;
+      default:
+        break;
+    }
+  }, []);
   const tabEmpty = FEED_TAB_EMPTY[tab];
   const showJoinGate = !joined && !pending;
 
@@ -211,7 +255,7 @@ export const SpaceDetailView = React.memo(function SpaceDetailView({
           role="tablist"
           className="flex w-full border-b border-neutral-border bg-neutral-background"
         >
-          {FEED_TABS.map((item) => {
+          {feedTabs.map((item) => {
             const active = tab === item;
             return (
               <button
@@ -243,34 +287,46 @@ export const SpaceDetailView = React.memo(function SpaceDetailView({
               showJoinGate && "pointer-events-none select-none blur-sm",
             )}
           >
-            {showPromoCards ? (
+            {tab === "Overview" && isModerator ? (
+              <SpaceOverviewPanel
+                space={space}
+                spaceId={spaceId}
+                onCreatePost={() => setCreateOpen(true)}
+                onInviteMembers={() => setInviteMembersOpen(true)}
+                onManageMods={() => setManageModsOpen(true)}
+                onViewAllActivity={() => setTab("Trending")}
+              />
+            ) : null}
+            {showPromoCards && showFeedPosts ? (
               <>
                 <SpaceUpcomingMeetings spaceId={spaceId} enabled={joined} />
                 {liveBannerPost?.live ? (
                   <SpaceLiveCard
                     live={liveBannerPost.live}
                     spaceId={spaceId}
-                    onJoinSuccess={() => setLiveOpen(true)}
                   />
                 ) : null}
               </>
             ) : null}
-            {postsQuery.isLoading && joined ? (
+            {postsQuery.isLoading && joined && showFeedPosts ? (
               <div className="flex flex-col gap-3">
                 <PostCardSkeleton />
                 <PostCardSkeleton />
                 <PostCardSkeleton />
               </div>
             ) : null}
-            {feedPosts.map((post) => (
-              <PostCard
-                key={post.id}
-                post={post}
-                spaceId={spaceId}
-                cardNavigable
-                postHref={`${spaceDetailPath(space)}/posts/${post.id}`}
-              />
-            ))}
+            {showFeedPosts
+              ? feedPosts.map((post) => (
+                  <PostCard
+                    key={post.id}
+                    post={post}
+                    spaceId={spaceId}
+                    spaceModerator={isModerator}
+                    cardNavigable
+                    postHref={`${spaceDetailPath(space)}/posts/${post.id}`}
+                  />
+                ))
+              : null}
             {joined && postsQuery.isError ? (
               <EmptyState
                 compact
@@ -285,6 +341,7 @@ export const SpaceDetailView = React.memo(function SpaceDetailView({
               />
             ) : null}
             {joined &&
+            showFeedPosts &&
             !postsQuery.isLoading &&
             !postsQuery.isError &&
             posts.length === 0 ? (
@@ -303,7 +360,23 @@ export const SpaceDetailView = React.memo(function SpaceDetailView({
           {showJoinGate ? <SpaceJoinGate onJoin={openJoinFlow} /> : null}
         </div>
 
-        {joined ? (
+        {joined && isModerator ? (
+          <SpaceModeratorActionSheet
+            open={modSheetOpen}
+            onOpenChange={setModSheetOpen}
+            onAction={onModeratorAction}
+            trigger={
+              <button
+                type="button"
+                className="fixed bottom-24 right-6 z-20 flex size-14 items-center justify-center rounded-full bg-primary-500 text-white shadow-lg transition-transform hover:scale-105 lg:bottom-8 lg:right-[calc(372px+2rem)]"
+                aria-label="Moderator actions"
+              >
+                <Plus className="size-6" strokeWidth={2.5} />
+              </button>
+            }
+          />
+        ) : null}
+        {joined && !isModerator ? (
           <button
             type="button"
             onClick={openCreate}
@@ -341,7 +414,37 @@ export const SpaceDetailView = React.memo(function SpaceDetailView({
         onConfirm={confirmLeave}
         pending={leaveMutation.isPending}
       />
-      <SpaceLiveRoomModal open={liveOpen} onOpenChange={setLiveOpen} />
+      {isModerator ? (
+        <>
+          <SpaceCreateLiveRoomModal
+            open={liveRoomOpen}
+            onOpenChange={setLiveRoomOpen}
+            space={space}
+          />
+          <SpaceManageModeratorsModal
+            open={manageModsOpen}
+            onOpenChange={setManageModsOpen}
+            space={space}
+          />
+          <SpaceMemberPickerModal
+            open={inviteMembersOpen}
+            onOpenChange={setInviteMembersOpen}
+            title="Invite Members"
+            mode="multi"
+            confirmLabel="Send Invite"
+            dataSource={{ kind: "user-search" }}
+            pending={inviteMembersMutation.isPending}
+            onConfirm={(userIds) => {
+              void inviteMembersMutation.mutateAsync(userIds).then(() => {
+                toast.success("Invites sent.");
+                setInviteMembersOpen(false);
+              }).catch((error) => {
+                handleApiError(error, { fallback: "Could not send invites." });
+              });
+            }}
+          />
+        </>
+      ) : null}
     </div>
   );
 });

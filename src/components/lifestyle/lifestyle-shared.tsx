@@ -60,19 +60,31 @@ export function LifestylePageHeader({
 export function LifestyleProductThumb({
   className,
   large,
+  imageUrl,
 }: {
   className?: string;
   large?: boolean;
+  imageUrl?: string | null;
 }) {
   return (
     <div
       className={cn(
+        "relative overflow-hidden bg-[#D4A574]",
         large
-          ? "aspect-[4/3] w-full rounded-2xl bg-[#D4A574]"
+          ? "aspect-[4/3] w-full rounded-2xl"
           : PRODUCT_THUMB_CLASS,
         className
       )}
-    />
+    >
+      {imageUrl ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={imageUrl}
+          alt=""
+          className="absolute inset-0 size-full object-cover"
+        />
+      ) : null}
+    </div>
   );
 }
 

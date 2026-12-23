@@ -32,6 +32,7 @@ export type LeaderboardEntry = {
   pointsLabel: string;
   ordinal?: string;
   isYou?: boolean;
+  avatarUrl?: string;
 };
 
 export type BadgeMonth = {
@@ -55,7 +56,14 @@ export type UserChallengesStats = {
   streak: number;
   streakBest?: number;
   greetingDate: string;
+  /** e.g. "Hello Amy 👋" when built from session */
   greetingExtra?: string;
+  /** Current reward month label from API (e.g. December) */
+  monthLabel?: string;
+  badgeTitle?: string;
+  badgeEmoji?: string;
+  /** Points needed to pass next place (from leaderboard `me.nextPlace`) */
+  monthPointsToPass?: number;
   allTimePoints: number;
   monthPoints: number;
   monthRank: number;
@@ -69,6 +77,8 @@ export type UserChallengesStats = {
   julyDaysLeft: number;
   showWelcome: boolean;
   showStreakLost: boolean;
+  /** From streak/journey `endedMessage` when the streak was lost */
+  streakEndedMessage: string | null;
   showAllDoneBanner: boolean;
   tasks: ChallengeTask[];
 };
@@ -146,6 +156,7 @@ export function getUserStats(demo: ChallengesDemo): UserChallengesStats {
       julyDaysLeft: 13,
       showWelcome: true,
       showStreakLost: false,
+      streakEndedMessage: null,
       showAllDoneBanner: false,
       tasks: DEFAULT_TASKS.map((t) => ({
         ...t,
@@ -173,6 +184,7 @@ export function getUserStats(demo: ChallengesDemo): UserChallengesStats {
       julyDaysLeft: 13,
       showWelcome: false,
       showStreakLost: false,
+      streakEndedMessage: null,
       showAllDoneBanner: true,
       tasks: DEFAULT_TASKS.map((t) => ({
         ...t,
@@ -201,6 +213,8 @@ export function getUserStats(demo: ChallengesDemo): UserChallengesStats {
       julyDaysLeft: 13,
       showWelcome: false,
       showStreakLost: true,
+      streakEndedMessage:
+        "Your 12 day streak ended. You did not check in on Sunday. Check in today and you start again at one.",
       showAllDoneBanner: false,
       tasks: DEFAULT_TASKS.map((t) => ({
         ...t,
@@ -228,6 +242,7 @@ export function getUserStats(demo: ChallengesDemo): UserChallengesStats {
       julyDaysLeft: 13,
       showWelcome: false,
       showStreakLost: false,
+      streakEndedMessage: null,
       showAllDoneBanner: false,
       tasks: DEFAULT_TASKS,
     };
@@ -249,6 +264,7 @@ export function getUserStats(demo: ChallengesDemo): UserChallengesStats {
     julyDaysLeft: 13,
     showWelcome: false,
     showStreakLost: false,
+    streakEndedMessage: null,
     showAllDoneBanner: false,
     tasks: DEFAULT_TASKS,
   };
@@ -535,13 +551,22 @@ export const POINTS_EARN_ROWS = [
   { icon: "🔥", bg: "bg-rose-50", title: "Keep your streak", cap: "No cap", points: 2 },
 ] as const;
 
+export function leaderboardRangeLabels(monthLabel?: string): Record<
+  LeaderboardRange,
+  { title: string; hint: string }
+> {
+  const month = monthLabel ?? "this month";
+  return {
+    month: { title: "This month", hint: `Rankings for ${month}` },
+    all: { title: "All time", hint: "Since you joined" },
+    week: { title: "This week", hint: "Monday to Sunday" },
+  };
+}
+
+/** @deprecated use leaderboardRangeLabels() for live month name */
 export const RANGE_LABELS: Record<
   LeaderboardRange,
   { title: string; hint: string }
-> = {
-  month: { title: "This month", hint: "Resets 1 August" },
-  all: { title: "All time", hint: "Since you joined" },
-  week: { title: "This week", hint: "Monday to Sunday" },
-};
+> = leaderboardRangeLabels();
 
 export const WEEKDAYS = ["M", "T", "W", "T", "F", "S", "S"] as const;

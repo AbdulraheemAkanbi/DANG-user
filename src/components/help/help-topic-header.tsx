@@ -1,25 +1,30 @@
-import * as React from "react";
-import Link from "next/link";
-import { ChevronLeft } from "lucide-react";
+import * as React from 'react'
+import Link from 'next/link'
+import { ChevronLeft } from 'lucide-react'
 
-import { HelpBreadcrumbs } from "@/components/help/help-breadcrumbs";
-import type { HelpTopic } from "@/lib/help-data";
-import { cn } from "@/lib/utils";
+import { HelpBreadcrumbs } from '@/components/help/help-breadcrumbs'
+import {
+  helpCategoryIcon,
+  helpCategoryIconStyles,
+} from '@/lib/help/category-icon'
+import type { HelpCategorySummary } from '@/types/help'
 
 export const HelpTopicHeader = React.memo(function HelpTopicHeader({
-  topic,
-  backHref = "/help",
+  category,
+  backHref = '/help',
 }: {
-  topic: HelpTopic;
-  backHref?: string;
+  category: HelpCategorySummary
+  backHref?: string
 }) {
-  const Icon = topic.icon;
+  const Icon = helpCategoryIcon(category.icon)
+  const visual = helpCategoryIconStyles(category.color)
+
   return (
     <div className="pt-2">
       <HelpBreadcrumbs
         items={[
-          { label: "Help & Support", href: "/help" },
-          { label: topic.title },
+          { label: 'Help & Support', href: '/help' },
+          { label: category.name },
         ]}
         className="mb-4"
       />
@@ -32,20 +37,20 @@ export const HelpTopicHeader = React.memo(function HelpTopicHeader({
           <ChevronLeft className="size-5" />
         </Link>
         <span
-          className={cn(
-            "inline-flex size-12 shrink-0 items-center justify-center rounded-2xl",
-            topic.iconBg
-          )}
+          className="inline-flex size-12 shrink-0 items-center justify-center rounded-2xl"
+          style={visual.style}
         >
-          <Icon className={cn("size-6", topic.iconColor)} />
+          <Icon className="size-6" />
         </span>
         <div className="min-w-0 pt-0.5">
           <h1 className="text-2xl font-bold text-neutral-black sm:text-[28px]">
-            {topic.title}
+            {category.name}
           </h1>
-          <p className="mt-1 text-sm text-neutral-secondary">{topic.description}</p>
+          <p className="mt-1 text-sm text-neutral-secondary">
+            {category.description}
+          </p>
         </div>
       </div>
     </div>
-  );
-});
+  )
+})

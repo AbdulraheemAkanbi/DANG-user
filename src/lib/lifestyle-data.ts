@@ -10,6 +10,7 @@ export type LifestyleProduct = {
   description: string;
   subtitleMembers: string;
   subtitleClosed: string;
+  imageUrl?: string | null;
   testedWeeks?: number;
 };
 

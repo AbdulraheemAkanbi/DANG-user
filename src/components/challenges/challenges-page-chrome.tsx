@@ -4,9 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
-import { useJourneyTodayQuery } from "@/app/journey/api-requests";
 import type { ChallengesTabId, UserChallengesStats } from "@/lib/challenges-data";
-import { parseChallengesDemo } from "@/lib/challenges-data";
 import { CHALLENGES_TABS } from "@/lib/challenges-data";
 import { cn } from "@/lib/utils";
 
@@ -40,12 +38,11 @@ export const ChallengesPageHeader = React.memo(function ChallengesPageHeader({
   badgesSubline,
 }: ChallengesPageHeaderProps) {
   const searchParams = useSearchParams();
-  const demo = parseChallengesDemo(searchParams.get("demo"));
-  const journeyToday = useJourneyTodayQuery(demo === "default");
-  const apiStreak =
-    demo === "default" ? journeyToday.data?.streak.current : undefined;
-  const displayStreak = apiStreak ?? stats.streak;
-  const greeting = subtitle ?? `Hello Amy 👋 • ${stats.greetingDate}`;
+  const greeting =
+    subtitle
+    ?? (stats.greetingExtra
+      ? `${stats.greetingExtra} • ${stats.greetingDate}`
+      : stats.greetingDate);
 
   return (
     <header className="pt-2 sm:pt-4">
@@ -57,7 +54,7 @@ export const ChallengesPageHeader = React.memo(function ChallengesPageHeader({
           <p className="mt-1 text-sm text-neutral-secondary">{greeting}</p>
         </div>
         <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-neutral-border bg-neutral-white px-3 py-1.5 text-sm font-bold text-neutral-black">
-          {journeyToday.isPending && demo === "default" ? "…" : displayStreak}{" "}
+          {stats.streak}{" "}
           <span aria-hidden>🔥</span>
         </span>
       </div>

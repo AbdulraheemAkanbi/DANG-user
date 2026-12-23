@@ -1,12 +1,12 @@
 "use client";
 
-import * as React from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 
+import { useRewardsLeaderboardPreviewQuery } from "@/app/rewards/api-requests";
 import { ChallengesAside } from "@/components/challenges/challenges-aside-panels";
+import { useChallengesStats } from "@/components/challenges/use-challenges-stats";
+import type { LeaderboardEntry } from "@/lib/challenges-data";
 import {
-  getUserStats,
-  parseChallengesDemo,
   parseChallengesTab,
   parseLeaderboardRange,
 } from "@/lib/challenges-data";
@@ -14,11 +14,16 @@ import {
 export function ChallengesAsideConnected() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const isChallengesRoute = pathname.startsWith("/challenges");
 
-  if (!pathname.startsWith("/challenges")) return null;
+  const { stats } = useChallengesStats();
+  const preview = useRewardsLeaderboardPreviewQuery(
+    "month",
+    isChallengesRoute,
+    stats.monthLabel ?? "this month",
+  );
 
-  const demo = parseChallengesDemo(searchParams.get("demo"));
-  const stats = getUserStats(demo);
+  if (!isChallengesRoute) return null;
   const tab =
     pathname === "/challenges/how-it-works" ||
     pathname === "/challenges/points"
@@ -33,6 +38,10 @@ export function ChallengesAsideConnected() {
         ? "points"
         : "default";
 
+  const monthPreview: LeaderboardEntry[] = (preview.data?.items ?? []).filter(
+    (e) => !e.isYou,
+  ).slice(0, 3);
+
   return (
     <aside className="hidden h-full w-[372px] shrink-0 flex-col gap-4 overflow-y-auto py-4 xl:flex">
       <ChallengesAside
@@ -41,6 +50,10 @@ export function ChallengesAsideConnected() {
         range={range}
         searchQuery={query}
         variant={variant}
+        monthLeaderboardPreview={monthPreview}
+        monthLeaderboardYou={preview.data?.you ?? undefined}
+        monthLeaderboardLoading={preview.isPending}
+        useApiLeaderboardOnly
       />
     </aside>
   );

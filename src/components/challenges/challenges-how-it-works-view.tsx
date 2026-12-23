@@ -10,10 +10,8 @@ import {
   ChallengesAsideJulyBadge,
 } from "@/components/challenges/challenges-aside-panels";
 import { Button } from "@/components/ui/button";
-import {
-  getUserStats,
-  parseChallengesDemo,
-} from "@/lib/challenges-data";
+import { useRewardsEarningQuery } from "@/app/rewards/api-requests";
+import { useChallengesStats } from "@/components/challenges/use-challenges-stats";
 
 const STEPS = [
   {
@@ -61,8 +59,11 @@ const ALSO_READ = [
 
 export function ChallengesHowItWorksView() {
   const searchParams = useSearchParams();
-  const demo = parseChallengesDemo(searchParams.get("demo"));
-  const stats = getUserStats(demo);
+  const { stats } = useChallengesStats();
+  const earning = useRewardsEarningQuery();
+  const bonus = earning.data?.dailyBonusPoints ?? 50;
+  const badgeRequired = earning.data?.monthlyBadgeRequired ?? 20;
+  const monthLabel = stats.monthLabel ?? "Each month";
   const backHref = searchParams.toString()
     ? `/challenges?${searchParams.toString()}`
     : "/challenges";
@@ -100,20 +101,29 @@ export function ChallengesHowItWorksView() {
       </div>
 
       <ol className="mt-6 space-y-3">
-        {STEPS.map((step) => (
-          <li
-            key={step.n}
-            className="dang-surface flex gap-4 bg-neutral-white p-4"
-          >
-            <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-500 text-sm font-bold text-white">
-              {step.n}
-            </span>
-            <div>
-              <p className="font-bold text-neutral-black">{step.title}</p>
-              <p className="mt-1 text-sm text-neutral-secondary">{step.body}</p>
-            </div>
-          </li>
-        ))}
+        {STEPS.map((step) => {
+          let body: string = step.body;
+          if (step.n === 3) {
+            body = `An extra ${bonus} points on top, once a day.`;
+          }
+          if (step.n === 4) {
+            body = `Each month has its own badge. ${monthLabel} needs ${badgeRequired} challenges.`;
+          }
+          return (
+            <li
+              key={step.n}
+              className="dang-surface flex gap-4 bg-neutral-white p-4"
+            >
+              <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary-500 text-sm font-bold text-white">
+                {step.n}
+              </span>
+              <div>
+                <p className="font-bold text-neutral-black">{step.title}</p>
+                <p className="mt-1 text-sm text-neutral-secondary">{body}</p>
+              </div>
+            </li>
+          );
+        })}
       </ol>
 
       <div className="mt-4 flex gap-2 rounded-2xl bg-primary-50 px-4 py-3 text-sm text-primary-800">

@@ -1,6 +1,17 @@
-import { ProfileBusinessCardView } from "@/components/profile/profile-business-card-view";
-import { AMY_PROFILE } from "@/lib/profile-data";
+import { Suspense } from 'react'
+
+import { ProfileBusinessCardConnected } from '@/components/profile/profile-business-card-connected'
 
 export default function MyBusinessCardPage() {
-  return <ProfileBusinessCardView profile={AMY_PROFILE} isSelf />;
+  return (
+    <Suspense fallback={<BusinessCardPageFallback />}>
+      <ProfileBusinessCardConnected mode="self" />
+    </Suspense>
+  )
+}
+
+function BusinessCardPageFallback() {
+  return (
+    <div className="mx-4 mt-8 h-64 animate-pulse rounded-3xl bg-neutral-surface" />
+  )
 }

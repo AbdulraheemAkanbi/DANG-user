@@ -1,39 +1,46 @@
-"use client";
+'use client'
 
-import * as React from "react";
-import Link from "next/link";
-import { Check, Copy } from "lucide-react";
+import * as React from 'react'
+import Link from 'next/link'
+import { Check, Copy } from 'lucide-react'
 
-import { HelpBreadcrumbs } from "@/components/help/help-breadcrumbs";
-import { Button } from "@/components/ui/button";
-import { LAST_SUBMITTED_REF } from "@/lib/help-data";
+import { HelpBreadcrumbs } from '@/components/help/help-breadcrumbs'
+import { Button } from '@/components/ui/button'
 
 const STEPS = [
   "We'll review your request",
-  "Our team will respond via email and in-app",
+  'Our team will respond via email and in-app',
   'You can track your request in "My Requests"',
-];
+]
 
-export function HelpSubmittedView() {
-  const [copied, setCopied] = React.useState(false);
+export function HelpSubmittedView({
+  reference,
+  ticketId,
+}: {
+  reference?: string
+  ticketId?: string
+}) {
+  const displayRef = reference?.trim() || '—'
+  const [copied, setCopied] = React.useState(false)
 
   const copyRef = async () => {
+    if (!reference?.trim()) return
     try {
-      await navigator.clipboard.writeText(LAST_SUBMITTED_REF);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
+      await navigator.clipboard.writeText(reference)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
     } catch {
-      /* noop demo */
+      /* noop */
     }
-  };
+  }
 
   return (
     <div className="mx-auto w-full max-w-lg px-4 pb-10 pt-2 sm:px-6">
       <HelpBreadcrumbs
         items={[
-          { label: "Help & Support", href: "/help" },
-          { label: "Contact Support", href: "/help/contact" },
-          { label: "Submitted" },
+          { label: 'Help & Support', href: '/help' },
+          { label: 'Contact Support', href: '/help/contact' },
+          { label: 'Submitted' },
         ]}
         className="mb-6"
       />
@@ -46,23 +53,25 @@ export function HelpSubmittedView() {
           Thank you for reaching out. We&apos;ve received your message and our
           team will get back to you soon.
         </p>
-        <form className="mt-6 rounded-2xl bg-neutral-surface px-4 py-4 text-left">
+        <div className="mt-6 rounded-2xl bg-neutral-surface px-4 py-4 text-left">
           <p className="text-xs text-neutral-secondary">Reference Number</p>
           <div className="mt-1 flex items-center justify-between gap-2">
-            <span className="text-xl font-bold">{LAST_SUBMITTED_REF}</span>
-            <button
-              type="button"
-              onClick={copyRef}
-              className="inline-flex size-9 items-center justify-center rounded-full border border-neutral-border hover:bg-neutral-white"
-              aria-label="Copy reference"
-            >
-              <Copy className="size-4" />
-            </button>
+            <span className="text-xl font-bold">{displayRef}</span>
+            {reference ? (
+              <button
+                type="button"
+                onClick={copyRef}
+                className="inline-flex size-9 items-center justify-center rounded-full border border-neutral-border hover:bg-neutral-white"
+                aria-label="Copy reference"
+              >
+                <Copy className="size-4" />
+              </button>
+            ) : null}
           </div>
           {copied ? (
             <p className="mt-1 text-xs text-emerald-600">Copied!</p>
           ) : null}
-        </form>
+        </div>
         <div className="mt-8 text-left">
           <p className="font-bold">What happens next?</p>
           <ol className="mt-3 space-y-3">
@@ -81,10 +90,18 @@ export function HelpSubmittedView() {
             <Link href="/help">Back to Help Center</Link>
           </Button>
           <Button variant="brand" className="flex-1" asChild>
-            <Link href="/help/requests">View my requests</Link>
+            <Link
+              href={
+                ticketId
+                  ? `/help/requests/${ticketId}`
+                  : '/help/requests'
+              }
+            >
+              View my requests
+            </Link>
           </Button>
         </div>
       </article>
     </div>
-  );
+  )
 }

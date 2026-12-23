@@ -6,7 +6,10 @@ import { useSearchParams } from "next/navigation";
 
 import { useMyTesterApplicationsQuery } from "@/app/(app)/lifestyle/api-requests/perks";
 import { LifestylePageHeader } from "@/components/lifestyle/lifestyle-shared";
+import { FlaskConical } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import type { NormalizedTesterApplication } from "@/types/perks";
 
@@ -87,18 +90,17 @@ export function LifestyleTesterStatusView() {
 
 function EmptyApplicationsCard() {
   return (
-    <div className="bg-transparent px-6 py-8 text-center sm:px-8 sm:py-10">
-      <h2 className="text-xl font-bold text-neutral-black">No applications yet</h2>
-      <p className="mt-3 text-sm leading-relaxed text-neutral-secondary">
-        Apply from the lifestyle hub when a drop is open for testers.
-      </p>
-      <Button
-        variant="brand"
-        className="mt-6 h-12 w-full rounded-full font-bold"
-        asChild
-      >
-        <Link href="/lifestyle">Back to Dang Lifestyle</Link>
-      </Button>
+    <div className="rounded-2xl border border-neutral-border bg-neutral-white">
+      <EmptyState
+        icon={FlaskConical}
+        title="No applications yet"
+        description="Apply from the Lifestyle hub when a drop is open for testers."
+        actions={
+          <Button variant="brand" className="h-12 w-full rounded-full font-bold" asChild>
+            <Link href="/lifestyle">Back to Dang Lifestyle</Link>
+          </Button>
+        }
+      />
     </div>
   );
 }

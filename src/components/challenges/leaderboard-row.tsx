@@ -72,6 +72,7 @@ export const LeaderboardRow = React.memo(function LeaderboardRow({
         color={entry.color}
         size="sm"
         className="size-9"
+        src={entry.avatarUrl}
       />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-bold text-neutral-black">

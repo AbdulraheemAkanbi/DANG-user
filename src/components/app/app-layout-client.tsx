@@ -122,6 +122,13 @@ export function AppLayoutClient({
     [pathname]
   );
 
+  const isLiveSessionRoute = React.useMemo(
+    () =>
+      /^\/events\/[^/]+\/live\/?$/.test(pathname)
+      || /^\/spaces\/[^/]+\/live\/[^/]+/.test(pathname),
+    [pathname],
+  );
+
   const customAside = React.useMemo(() => {
     if (isChallengesRoute) {
       return (
@@ -214,12 +221,14 @@ export function AppLayoutClient({
         !isChatRoute &&
         !isLearningRoute &&
         !isLearningLessonRoute &&
+        !isLiveSessionRoute &&
         (!isLifestyleRoute || showLifestyleAside) &&
         (!isHelpRoute || showHelpAside) &&
         (!isEventsRoute || showEventsAside)
       }
       showTopNavbar={
-        isProfileSelfHub ||
+        !isLiveSessionRoute
+        && (isProfileSelfHub ||
         isSpacesRoute ||
         isCommunityRoute ||
         isNotificationsRoute ||
@@ -230,11 +239,11 @@ export function AppLayoutClient({
         isChatRoute ||
         isHelpRoute ||
         isEventsRoute ||
-        isSettingsRoute
+        isSettingsRoute)
       }
       aside={customAside}
-      shellGutter={shellGutter}
-      showSidebar={!isLearningLessonRoute}
+      shellGutter={shellGutter && !isLiveSessionRoute}
+      showSidebar={!isLearningLessonRoute && !isLiveSessionRoute}
     >
       {children}
     </AppShell>

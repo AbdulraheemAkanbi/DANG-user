@@ -1,4 +1,6 @@
+import { minorUnitsToNgn } from '@/lib/payments/tiers'
 import { perksDropSlug } from '@/lib/perks/slug'
+import type { NormalizedPerksDropsPage } from '@/types/perks'
 import type {
   NormalizedMemberDiscount,
   NormalizedPerksDrop,
@@ -26,11 +28,46 @@ function pickNumber(...values: unknown[]) {
   return null
 }
 
+function pickBool(...values: unknown[]) {
+  for (const value of values) {
+    if (typeof value === 'boolean') return value
+  }
+  return null
+}
+
 function minorToMajor(amount: number | null, currency: string | null) {
   if (amount == null) return 0
   const code = currency ?? 'NGN'
-  if (code === 'NGN') return Math.round(amount / 100)
+  if (code === 'NGN') return minorUnitsToNgn(amount)
   return amount
+}
+
+function parseContentEntry(entry: string, index: number) {
+  const trimmed = entry.trim()
+  const volumeMatch = trimmed.match(/^(.+?)\s+(\d+\s*ml)$/i)
+  if (volumeMatch) {
+    return {
+      id: `c-${index}`,
+      name: volumeMatch[1]!.trim(),
+      volume: volumeMatch[2]!.trim(),
+    }
+  }
+  return { id: `c-${index}`, name: trimmed, volume: '' }
+}
+
+function memberWindowState(
+  startsAt: string | null,
+  endsAt: string | null,
+  nowMs: number,
+) {
+  if (!endsAt) return { isOpen: false, startsAt, endsAt }
+  const end = Date.parse(endsAt)
+  if (Number.isNaN(end)) return { isOpen: false, startsAt, endsAt }
+  const start = startsAt ? Date.parse(startsAt) : null
+  if (start != null && !Number.isNaN(start)) {
+    return { isOpen: nowMs >= start && nowMs < end, startsAt, endsAt }
+  }
+  return { isOpen: nowMs < end, startsAt, endsAt }
 }
 
 function savePercent(price: number, compareAt: number) {
@@ -166,12 +203,7 @@ export function normalizePerksDrop(raw: unknown): NormalizedPerksDrop | null {
     ? contentsRaw
       .map((entry, i) => {
         if (typeof entry === 'string') {
-          const parts = entry.split(/\s*[·•|]\s*|\s+-\s+/)
-          return {
-            id: `c-${i}`,
-            name: parts[0] ?? entry,
-            volume: parts[1] ?? '',
-          }
+          return parseContentEntry(entry, i)
         }
         if (entry && typeof entry === 'object') {
           const row = entry as Record<string, unknown>
@@ -204,13 +236,33 @@ export function normalizePerksDrop(raw: unknown): NormalizedPerksDrop | null {
     ?? item.application
 
   const publishAt = pickString(item.publishAt, item.publishedAt) || null
-  const earlyAccessHours = pickNumber(item.earlyAccessHours, item.earlyHours) ?? 24
-  const earlyAccessEndsAt = parseEarlyAccessEnd(publishAt, earlyAccessHours)
-  const isEarlyAccessOpen = earlyAccessEndsAt
-    ? Date.now() < Date.parse(earlyAccessEndsAt)
-    : true
+  const earlyAccessStartsAt =
+    pickString(
+      item.memberWindowStartsAt,
+      item.earlyAccessStartsAt,
+      item.memberWindowStartAt,
+    ) || null
+  let earlyAccessEndsAt =
+    pickString(
+      item.memberWindowEndsAt,
+      item.earlyAccessEndsAt,
+      item.memberWindowEndAt,
+    ) || null
+  if (!earlyAccessEndsAt) {
+    const hours =
+      pickNumber(item.memberWindowHours, item.earlyAccessHours, item.earlyHours)
+      ?? 24
+    earlyAccessEndsAt = parseEarlyAccessEnd(publishAt, hours)
+  }
+  const window = memberWindowState(
+    earlyAccessStartsAt,
+    earlyAccessEndsAt,
+    Date.now(),
+  )
 
   const category = pickString(item.category) || null
+  const status = pickString(item.status) || null
+  const imageUrl = pickString(item.imageUrl, item.image, item.coverUrl) || null
 
   return {
     id,
@@ -223,28 +275,69 @@ export function normalizePerksDrop(raw: unknown): NormalizedPerksDrop | null {
     subtitleMembers: category ? `${category} • Members only.` : 'Members only.',
     subtitleClosed: 'Early window closed.',
     category,
+    status,
+    imageUrl,
     contents,
     productUrl: pickString(item.productUrl, item.shopUrl) || null,
     publishAt,
-    earlyAccessEndsAt,
-    isEarlyAccessOpen,
+    earlyAccessStartsAt: window.startsAt,
+    earlyAccessEndsAt: window.endsAt,
+    isEarlyAccessOpen: window.isOpen,
     testerQuotes,
     myApplication: normalizeTesterApplication(myAppRaw, { id, title, slug }),
     testedWeeks: pickNumber(item.testedWeeks) ?? undefined,
   }
 }
 
-export function normalizePerksDropList(payload: unknown): NormalizedPerksDrop[] {
-  const list = Array.isArray(payload)
-    ? payload
-    : payload && typeof payload === 'object'
-      && Array.isArray((payload as { drops?: unknown }).drops)
-      ? (payload as { drops: unknown[] }).drops
-      : []
+function perksDropsRawList(payload: unknown): unknown[] {
+  if (Array.isArray(payload)) return payload
+  if (!payload || typeof payload !== 'object') return []
+  const body = payload as Record<string, unknown>
+  if (Array.isArray(body.items)) return body.items
+  if (Array.isArray(body.drops)) return body.drops
+  if (Array.isArray(body.data)) return body.data
+  return []
+}
 
-  return list
+export function normalizePerksDropsPage(
+  payload: unknown,
+  fallbackPage = 1,
+  fallbackPageSize = 20,
+): NormalizedPerksDropsPage {
+  const body =
+    payload && typeof payload === 'object'
+      ? (payload as Record<string, unknown>)
+      : {}
+
+  const items = perksDropsRawList(payload)
     .map((item) => normalizePerksDrop(item))
     .filter((drop): drop is NormalizedPerksDrop => drop !== null)
+
+  const page = pickNumber(body.page) ?? fallbackPage
+  const pageSize =
+    pickNumber(body.pageSize, body.limit) ?? fallbackPageSize
+  const total = pickNumber(body.total) ?? items.length
+  const totalPages =
+    pickNumber(body.totalPages)
+    ?? (pageSize > 0 ? Math.max(1, Math.ceil(total / pageSize)) : 1)
+  const hasNext =
+    pickBool(body.hasNext, body.hasMore)
+    ?? page < totalPages
+  const hasPrevious = pickBool(body.hasPrevious) ?? page > 1
+
+  return {
+    items,
+    page,
+    pageSize,
+    total,
+    totalPages,
+    hasNext,
+    hasPrevious,
+  }
+}
+
+export function normalizePerksDropList(payload: unknown): NormalizedPerksDrop[] {
+  return normalizePerksDropsPage(payload).items
 }
 
 export function normalizeMemberDiscount(payload: unknown): NormalizedMemberDiscount {
@@ -314,15 +407,21 @@ export function perksDropToLifestyleProduct(drop: NormalizedPerksDrop): Lifestyl
     description: drop.description,
     subtitleMembers: drop.subtitleMembers,
     subtitleClosed: drop.subtitleClosed,
+    imageUrl: drop.imageUrl,
     testedWeeks: drop.testedWeeks,
   }
 }
 
 export function perksDropToPastDrop(drop: NormalizedPerksDrop): PastDrop {
+  const statusUpper = drop.status?.toUpperCase() ?? ''
   const statusLabel =
     drop.isEarlyAccessOpen
       ? drop.category ?? 'Early access'
-      : 'Sold out • Past drop'
+      : statusUpper === 'SCHEDULED'
+        ? 'Scheduled'
+        : statusUpper === 'PUBLIC'
+          ? 'Public'
+          : 'Past drop'
   return {
     id: drop.id,
     slug: drop.slug,

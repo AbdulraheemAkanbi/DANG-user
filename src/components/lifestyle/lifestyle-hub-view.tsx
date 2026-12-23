@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, Check, Pencil } from "lucide-react";
+import { ArrowRight, Check, Pencil, Sparkles } from "lucide-react";
 
 import { useMemberDiscountQuery } from "@/app/(app)/lifestyle/api-requests/perks";
 import { useLifestyleCatalog } from "@/lib/perks/use-lifestyle-catalog";
@@ -11,7 +11,12 @@ import { LifestyleMemberPerkModal } from "@/components/lifestyle/lifestyle-aside
 import { MembersOnlyBadge } from "@/components/lifestyle/lifestyle-shared";
 import { ShopNowButton, ShopNowCard } from "@/components/lifestyle/lifestyle-purchase-link";
 import { perksDropToLifestyleProduct } from "@/lib/perks/normalize";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PagePagination } from "@/components/ui/page-pagination";
+import { PastDropRow } from "@/components/lifestyle/lifestyle-shared";
 import { formatNaira } from "@/lib/lifestyle-data";
+
+const DEFAULT_HUB_PAGE_SIZE = 10;
 
 function useCountdownTo(endIso: string | null) {
   const [label, setLabel] = React.useState("00:00:00");
@@ -35,7 +40,16 @@ function useCountdownTo(endIso: string | null) {
 
 export function LifestyleHubView() {
   const { openPerkModal, perkModalOpen, setPerkModalOpen } = useLifestyleUi();
-  const { featured, isPending, isError, refetch } = useLifestyleCatalog();
+  const [page, setPage] = React.useState(1);
+  const [pageSize, setPageSize] = React.useState(DEFAULT_HUB_PAGE_SIZE);
+  const {
+    featured,
+    pastDrops,
+    dropsPage,
+    isPending,
+    isError,
+    refetch,
+  } = useLifestyleCatalog({ page, pageSize });
   const { data: discount } = useMemberDiscountQuery();
   const countdown = useCountdownTo(featured?.earlyAccessEndsAt ?? null);
 
@@ -99,6 +113,14 @@ export function LifestyleHubView() {
           className="mt-3 block overflow-hidden rounded-2xl border border-neutral-border bg-neutral-white shadow-sm transition-shadow hover:shadow-md"
         >
           <div className="relative aspect-[16/10] bg-[#D4A574]">
+            {featured?.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={featured.imageUrl}
+                alt=""
+                className="absolute inset-0 size-full object-cover"
+              />
+            ) : null}
             <MembersOnlyBadge className="absolute left-4 top-4" />
             {featured?.earlyAccessEndsAt ? (
               <span className="absolute bottom-4 right-4 rounded-full bg-neutral-black/75 px-3 py-1.5 font-mono text-xs font-semibold tabular-nums text-white">
@@ -130,9 +152,14 @@ export function LifestyleHubView() {
           </div>
         </Link>
       ) : (
-        <p className="mt-3 rounded-xl border border-dashed border-neutral-border px-4 py-8 text-center text-sm text-neutral-secondary">
-          No drops live right now. Check back soon.
-        </p>
+        <div className="mt-3 rounded-2xl border border-neutral-border bg-neutral-white">
+          <EmptyState
+            compact
+            icon={Sparkles}
+            title="No drops live right now"
+            description="Check back soon for the next early-access drop."
+          />
+        </div>
       )}
 
       <p className="mt-8 text-[11px] font-bold uppercase tracking-wider text-neutral-secondary">
@@ -162,6 +189,37 @@ export function LifestyleHubView() {
           <ArrowRight className="size-5 shrink-0 text-neutral-dark" />
         </Link>
       </div>
+
+      {pastDrops.length > 0 ? (
+        <>
+          <p className="mt-8 text-[11px] font-bold uppercase tracking-wider text-neutral-secondary">
+            More drops
+          </p>
+          <ul className="mt-3 space-y-2">
+            {pastDrops.map((drop) => (
+              <li key={drop.id}>
+                <PastDropRow drop={drop} />
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
+
+      {(dropsPage?.totalPages ?? 1) > 1 || (dropsPage?.total ?? 0) > pageSize ? (
+        <PagePagination
+          className="mt-8 border-t border-neutral-border pt-6"
+          page={dropsPage?.page ?? page}
+          pageSize={dropsPage?.pageSize ?? pageSize}
+          totalPages={dropsPage?.totalPages ?? 1}
+          pageSizeOptions={[5, 10, 20]}
+          disabled={isPending}
+          onPageChange={setPage}
+          onPageSizeChange={(next) => {
+            setPageSize(next);
+            setPage(1);
+          }}
+        />
+      ) : null}
 
       <LifestyleMemberPerkModal
         open={perkModalOpen}

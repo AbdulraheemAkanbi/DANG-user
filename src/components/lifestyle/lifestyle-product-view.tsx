@@ -36,7 +36,7 @@ export function LifestyleProductView({
       />
 
       <div className="relative mt-6">
-        <LifestyleProductThumb large />
+        <LifestyleProductThumb large imageUrl={product.imageUrl} />
         <MembersOnlyBadge className="absolute bottom-4 left-4" />
       </div>
 

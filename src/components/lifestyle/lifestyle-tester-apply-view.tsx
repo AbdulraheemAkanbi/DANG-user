@@ -2,13 +2,15 @@
 
 import * as React from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, FlaskConical } from "lucide-react";
+import Link from "next/link";
 import { useApplyTesterMutation } from "@/app/(app)/lifestyle/api-requests/perks";
 import { handleApiError } from "@/lib/api-error";
 import { useLifestyleCatalog } from "@/lib/perks/use-lifestyle-catalog";
 import { skinTypeLabelFromId } from "@/lib/perks/normalize";
 import { LifestylePageHeader } from "@/components/lifestyle/lifestyle-shared";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   SKIN_TYPES,
   TESTER_INTERESTS,
@@ -83,11 +85,23 @@ export function LifestyleTesterApplyView() {
       />
 
       {!dropId ? (
-        <p className="mt-6 text-sm text-error">
-          No active drop to apply for. Check back on the Lifestyle hub.
-        </p>
+        <div className="mt-6 rounded-2xl border border-neutral-border bg-neutral-white">
+          <EmptyState
+            compact
+            icon={FlaskConical}
+            title="No active drop to apply for"
+            description="Check back on the Lifestyle hub when early access opens."
+            actions={
+              <Button variant="brand" className="rounded-full" asChild>
+                <Link href="/lifestyle">Back to Dang Lifestyle</Link>
+              </Button>
+            }
+          />
+        </div>
       ) : null}
 
+      {dropId ? (
+      <>
       <div className="mt-6 rounded-2xl bg-primary-50 px-4 py-5 sm:px-5">
         <p className="text-base font-bold text-neutral-black">
           Try it first. Tell us the truth. 🧪
@@ -239,6 +253,8 @@ export function LifestyleTesterApplyView() {
           </p>
         </div>
       </form>
+      </>
+      ) : null}
     </div>
   );
 }

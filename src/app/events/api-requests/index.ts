@@ -21,6 +21,7 @@ import {
   normalizeMyEvents,
 } from '@/lib/events/normalize'
 import { handleApiError } from '@/lib/api-error'
+import { normalizeLiveJoinCredentials } from '@/lib/live-session/join-credentials'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 
@@ -314,7 +315,19 @@ export function useEventJoinTokenMutation(eventId: string) {
       const { data } = await request.post<unknown>(
         `/events/${eventId}/join-token`,
       )
-      return data
+      const creds = normalizeLiveJoinCredentials(data)
+      if (!creds) throw new Error("Couldn't join the livestream.")
+      return creds
+    },
+  })
+}
+
+export function useEndEventLiveRoomMutation(eventId: string) {
+  const request = useRequest()
+
+  return useMutation({
+    mutationFn: async () => {
+      await request.post(`/events/${eventId}/live-room/end`)
     },
   })
 }

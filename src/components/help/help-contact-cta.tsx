@@ -4,7 +4,14 @@ import { Headphones } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 
-export const HelpContactCta = React.memo(function HelpContactCta() {
+export const HelpContactCta = React.memo(function HelpContactCta({
+  categoryId,
+}: {
+  categoryId?: string
+}) {
+  const contactHref = categoryId
+    ? `/help/contact?category=${encodeURIComponent(categoryId)}`
+    : '/help/contact'
   return (
     <div className="mt-8 flex flex-col items-start justify-between gap-4 rounded-2xl bg-[#3D2D6E] px-5 py-5 text-white sm:flex-row sm:items-center">
       <div className="flex items-start gap-3">
@@ -26,7 +33,7 @@ export const HelpContactCta = React.memo(function HelpContactCta() {
         className="shrink-0 border-white/30 bg-white hover:bg-neutral-surface text-[#6B5BE6]"
         asChild
       >
-        <Link href="/help/contact">Contact Us</Link>
+        <Link href={contactHref}>Contact Us</Link>
       </Button>
     </div>
   );

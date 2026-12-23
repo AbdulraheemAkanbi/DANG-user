@@ -53,12 +53,25 @@ export type NormalizedPerksDrop = {
   subtitleMembers: string
   subtitleClosed: string
   category: string | null
+  status: string | null
+  imageUrl: string | null
   contents: { id: string; name: string; volume: string }[]
   productUrl: string | null
   publishAt: string | null
+  earlyAccessStartsAt: string | null
   earlyAccessEndsAt: string | null
   isEarlyAccessOpen: boolean
   testerQuotes: NormalizedTesterQuote[]
   myApplication: NormalizedTesterApplication | null
   testedWeeks?: number
+}
+
+export type NormalizedPerksDropsPage = {
+  items: NormalizedPerksDrop[]
+  page: number
+  pageSize: number
+  total: number
+  totalPages: number
+  hasNext: boolean
+  hasPrevious: boolean
 }

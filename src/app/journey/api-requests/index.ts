@@ -8,6 +8,7 @@ import {
   JOURNEY_WEEK,
   STREAKS_ME,
 } from '@/constant/api-constant'
+import { invalidateRewards } from '@/app/rewards/api-requests'
 import { useRequest } from '@/hooks/use-request'
 import {
   normalizeJourneyCalendar,
@@ -47,6 +48,7 @@ function invalidateJourney(queryClient: ReturnType<typeof useQueryClient>) {
     queryClient.invalidateQueries({ queryKey: [JOURNEY_WEEK] }),
     queryClient.invalidateQueries({ queryKey: [JOURNEY_MILESTONES] }),
     queryClient.invalidateQueries({ queryKey: [STREAKS_ME] }),
+    invalidateRewards(queryClient),
   ])
 }
 

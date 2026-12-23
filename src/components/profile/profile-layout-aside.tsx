@@ -10,7 +10,7 @@ import {
 import { AsideSearchPeople } from "@/components/sisters/aside-search-people";
 import { ProfileAside } from "@/components/profile/profile-aside";
 import { ProfileAsideSelf } from "@/components/profile/profile-aside-self";
-import { ProfileBusinessCardAside } from "@/components/profile/profile-business-card-view";
+import { ProfileBusinessCardAsidePanel } from "@/components/profile/business-card-aside-panel";
 import { isProfileSelfHubPath } from "@/lib/profile/profile-routes-layout";
 
 const SELF_SUBPAGES = new Set(["people", "spaces-in-common", "business-card"]);
@@ -55,15 +55,24 @@ export const ProfileLayoutAside = React.memo(function ProfileLayoutAside({
   journeyMode?: boolean;
 }) {
   const pathname = usePathname();
-  const isBusinessCard = pathname.includes("/business-card");
   const handleSlug = journeyMode ? null : handleSlugFromPath(pathname);
 
-  if (isBusinessCard) {
-    const showSearchPeople = !isProfileSelfHubPath(pathname);
+  /** My business flow (hub, new, edit, archives) — no profile quick-actions rail. */
+  if (
+    pathname.includes("/profile/business-card")
+    && isProfileSelfHubPath(pathname)
+  ) {
+    return null;
+  }
+
+  if (
+    pathname.includes("/business-card")
+    && !isProfileSelfHubPath(pathname)
+  ) {
     return (
       <aside className="hidden h-full w-[372px] shrink-0 flex-col gap-4 overflow-y-auto rounded-[20px] bg-neutral-background py-4 xl:flex">
-        {showSearchPeople ? <AsideSearchPeople /> : null}
-        <ProfileBusinessCardAside />
+        <AsideSearchPeople />
+        <ProfileBusinessCardAsidePanel />
       </aside>
     );
   }

@@ -6,8 +6,10 @@ import {
   EyeOff,
   Flag,
   MoreHorizontal,
+  Pin,
   Repeat2,
   Bookmark,
+  Trash2,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -17,6 +19,12 @@ import {
   useReportPostMutation,
   useSavePostMutation,
 } from "@/app/(app)/home/api-requests/posts/actions";
+import {
+  usePinSpacePostMutation,
+  useRemoveSpacePostMutation,
+  useSpaceBlockMemberMutation,
+} from "@/app/spaces/api-requests";
+import { SpaceStatusConfirmModal } from "@/components/spaces/moderator/space-status-confirm-modal";
 import { useAuthSession } from "@/app/signin/request";
 import {
   useBlockUserMutation,
@@ -40,13 +48,19 @@ type PostMoreMenuProps = {
   /** Kept for callers that anchor menu actions to a post URL. */
   postHref?: string;
   spaceId?: string;
+  /** Space feed: show moderator actions (pin, remove, space block). */
+  spaceModerator?: boolean;
 };
 
-export function PostMoreMenu({ post, spaceId }: PostMoreMenuProps) {
+export function PostMoreMenu({
+  post,
+  spaceId,
+  spaceModerator = false,
+}: PostMoreMenuProps) {
   const [open, setOpen] = React.useState(false);
   const [saved, setSaved] = React.useState(post.isSaved ?? false);
   const [modal, setModal] = React.useState<
-    "report" | "report-success" | "block" | null
+    "report" | "report-success" | "block" | "remove" | "space-block" | null
   >(null);
 
   React.useEffect(() => {
@@ -58,6 +72,9 @@ export function PostMoreMenu({ post, spaceId }: PostMoreMenuProps) {
   const reportPost = useReportPostMutation();
   const repost = useRepostMutation();
   const blockUser = useBlockUserMutation();
+  const pinPost = usePinSpacePostMutation(spaceId ?? "");
+  const removePost = useRemoveSpacePostMutation(spaceId ?? "");
+  const spaceBlock = useSpaceBlockMemberMutation(spaceId ?? "");
   const reportReasonsQuery = useReportReasonsQuery(modal === "report");
   const { data: session } = useAuthSession();
 
@@ -163,58 +180,98 @@ export function PostMoreMenu({ post, spaceId }: PostMoreMenuProps) {
           sideOffset={8}
           className="w-[240px] rounded-2xl border-neutral-border p-2 shadow-[0_8px_30px_rgba(26,26,26,0.12)]"
         >
-          <MenuRow
-            icon={Repeat2}
-            label="Repost Post"
-            onClick={() => run(doRepost)}
-          />
-          <MenuRow
-            icon={Bookmark}
-            label={saved ? "Remove from saved" : "Save for later"}
-            onClick={() => run(toggleSave)}
-          />
-          {!isOwnPost ? (
-            <MenuRow
-              icon={EyeOff}
-              label="Hide post"
-              onClick={() =>
-                run(() =>
-                  hidePost.mutate(
-                    { postId: post.id, hidden: false },
-                    {
-                      onSuccess: () =>
-                        toast.success("Post hidden from your feed"),
+          {spaceModerator && spaceId ? (
+            <>
+              <MenuRow
+                icon={Pin}
+                label="Pin Post"
+                onClick={() =>
+                  run(() =>
+                    pinPost.mutate(post.id, {
+                      onSuccess: () => toast.success("Post pinned"),
                       onError: (error) =>
                         handleApiError(error, {
-                          fallback: "Could not hide post.",
+                          fallback: "Could not pin post.",
                         }),
-                    },
-                  ),
-                )
-              }
-            />
-          ) : null}
-          {showReportPost || showBlockAccount ? (
-            <>
-              <div className="mx-2 my-1 h-px bg-neutral-border" />
-              {showReportPost ? (
-                <MenuRow
-                  icon={Flag}
-                  label="Report Post"
-                  danger
-                  onClick={() => run(() => setModal("report"))}
-                />
-              ) : null}
+                    }),
+                  )
+                }
+              />
+              <MenuRow
+                icon={Bookmark}
+                label={saved ? "Remove from saved" : "Save for later"}
+                onClick={() => run(toggleSave)}
+              />
+              <MenuRow
+                icon={Trash2}
+                label="Remove Post"
+                onClick={() => run(() => setModal("remove"))}
+              />
               {showBlockAccount ? (
                 <MenuRow
                   icon={Ban}
                   label="Block Account"
                   danger
-                  onClick={() => run(() => setModal("block"))}
+                  onClick={() => run(() => setModal("space-block"))}
                 />
               ) : null}
             </>
-          ) : null}
+          ) : (
+            <>
+              <MenuRow
+                icon={Repeat2}
+                label="Repost Post"
+                onClick={() => run(doRepost)}
+              />
+              <MenuRow
+                icon={Bookmark}
+                label={saved ? "Remove from saved" : "Save for later"}
+                onClick={() => run(toggleSave)}
+              />
+              {!isOwnPost ? (
+                <MenuRow
+                  icon={EyeOff}
+                  label="Hide post"
+                  onClick={() =>
+                    run(() =>
+                      hidePost.mutate(
+                        { postId: post.id, hidden: false },
+                        {
+                          onSuccess: () =>
+                            toast.success("Post hidden from your feed"),
+                          onError: (error) =>
+                            handleApiError(error, {
+                              fallback: "Could not hide post.",
+                            }),
+                        },
+                      ),
+                    )
+                  }
+                />
+              ) : null}
+              {showReportPost || showBlockAccount ? (
+                <>
+                  <div className="mx-2 my-1 h-px bg-neutral-border" />
+                  {showReportPost ? (
+                    <MenuRow
+                      icon={Flag}
+                      label="Report Post"
+                      danger
+                      onClick={() => run(() => setModal("report"))}
+                    />
+                  ) : null}
+                  {showBlockAccount ? (
+                    <MenuRow
+                      icon={Ban}
+                      label="Block Account"
+                      danger
+                      onClick={() => run(() => setModal("block"))}
+                    />
+                  ) : null}
+                </>
+              ) : null}
+            </>
+          )}
         </PopoverContent>
       </Popover>
 
@@ -240,6 +297,47 @@ export function PostMoreMenu({ post, spaceId }: PostMoreMenuProps) {
         pending={blockUser.isPending}
       />
 
+      <SpaceStatusConfirmModal
+        open={modal === "remove"}
+        onOpenChange={(v) => !v && setModal(null)}
+        variant="remove"
+        pending={removePost.isPending}
+        onConfirm={({ reason, memberMessage }) => {
+          if (!reason || !spaceId) return;
+          removePost.mutate(
+            { postId: post.id, reason, memberMessage },
+            {
+              onSuccess: () => {
+                setModal(null);
+                toast.success("Post removed from space.");
+              },
+              onError: (error) =>
+                handleApiError(error, { fallback: "Could not remove post." }),
+            },
+          );
+        }}
+      />
+
+      <ProfileMemberActionModal
+        subject={authorSubject}
+        action={modal === "space-block" ? "block" : null}
+        open={modal === "space-block"}
+        onOpenChange={(v) => {
+          if (!v) setModal(null);
+        }}
+        onConfirm={() => {
+          if (!memberAuthorId || !spaceId) return;
+          spaceBlock.mutate(memberAuthorId, {
+            onSuccess: () => {
+              setModal(null);
+              toast.success(`Blocked ${authorFirst} from this space.`);
+            },
+            onError: (error) =>
+              handleApiError(error, { fallback: "Could not block account." }),
+          });
+        }}
+        pending={spaceBlock.isPending}
+      />
     </>
   );
 }

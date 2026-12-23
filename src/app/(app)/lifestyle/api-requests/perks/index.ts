@@ -10,7 +10,7 @@ import {
 import { useRequest } from '@/hooks/use-request'
 import {
   normalizeMemberDiscount,
-  normalizePerksDropList,
+  normalizePerksDropsPage,
   normalizePurchaseLink,
   normalizeTesterApplicationList,
   normalizeQuote,
@@ -18,14 +18,18 @@ import {
 import type { ApplyTesterBody, SubmitTesterFeedbackBody } from '@/types/perks'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-export function usePerksDropsQuery() {
+export function usePerksDropsQuery(page = 1, pageSize = 20) {
   const request = useRequest()
+  const safePage = Math.max(1, page)
+  const safePageSize = Math.max(1, pageSize)
 
   return useQuery({
-    queryKey: [PERKS_DROPS],
+    queryKey: [PERKS_DROPS, safePage, safePageSize],
     queryFn: async () => {
-      const { data } = await request.get<unknown>('/perks/drops')
-      return normalizePerksDropList(data)
+      const { data } = await request.get<unknown>('/perks/drops', {
+        params: { page: safePage, pageSize: safePageSize },
+      })
+      return normalizePerksDropsPage(data, safePage, safePageSize)
     },
   })
 }

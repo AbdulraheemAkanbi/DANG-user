@@ -77,3 +77,15 @@ export function searchCountries(query: string) {
       country.iso.toLowerCase().includes(q)
   );
 }
+
+/** Match API/profile values stored as ISO code or English country name. */
+export function findCountryByStoredValue(stored: string | undefined | null) {
+  const raw = stored?.trim();
+  if (!raw) return undefined;
+  const byIso = COUNTRIES.find(
+    (country) => country.iso.toUpperCase() === raw.toUpperCase(),
+  );
+  if (byIso) return byIso;
+  const lower = raw.toLowerCase();
+  return COUNTRIES.find((country) => country.name.toLowerCase() === lower);
+}

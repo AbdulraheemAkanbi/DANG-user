@@ -372,6 +372,10 @@ export function normalizeEventSummary(raw: unknown): DangEvent | null {
       pickString(row.emergencyContact, row.emergencyPhone) || undefined,
     organizerContact:
       pickString(row.organizerContact, row.organizerPhone) || undefined,
+    hasLiveRoom: pickBool(row.hasLiveRoom, row.has_live_room),
+    liveStartedAt:
+      pickString(row.startedAt, row.liveStartedAt, row.started_at)
+      || undefined,
   }
 }
 

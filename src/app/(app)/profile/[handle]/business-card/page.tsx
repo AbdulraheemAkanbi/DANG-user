@@ -1,19 +1,21 @@
-import { notFound, redirect } from "next/navigation";
+import { Suspense } from 'react'
 
-import { ProfileBusinessCardView } from "@/components/profile/profile-business-card-view";
-import { getProfileBySlug } from "@/lib/profile-data";
+import { ProfileBusinessCardConnected } from '@/components/profile/profile-business-card-connected'
 
 type PageProps = {
-  params: { handle: string };
-};
+  params: { handle: string }
+}
 
 export default function ProfileBusinessCardPage({ params }: PageProps) {
-  const profile = getProfileBySlug(params.handle);
-  if (!profile?.hasBusinessCard) notFound();
+  return (
+    <Suspense fallback={<BusinessCardPageFallback />}>
+      <ProfileBusinessCardConnected mode="other" handleSlug={params.handle} />
+    </Suspense>
+  )
+}
 
-  if (profile.id === "me") {
-    redirect("/profile/business-card");
-  }
-
-  return <ProfileBusinessCardView profile={profile} isSelf={false} />;
+function BusinessCardPageFallback() {
+  return (
+    <div className="mx-4 mt-8 h-64 animate-pulse rounded-3xl bg-neutral-surface" />
+  )
 }

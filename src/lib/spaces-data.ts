@@ -48,6 +48,8 @@ export type SpaceMeeting = {
   remindMe: boolean;
 };
 
+export type SpaceMemberRole = "MEMBER" | "MODERATOR";
+
 export type SpaceDetail = SpaceListItem & {
   /** Backend space UUID (same as `id`; sent as `spaceId` on create post). */
   spaceId?: string;
@@ -59,7 +61,15 @@ export type SpaceDetail = SpaceListItem & {
   isMember?: boolean;
   applicationPending?: boolean;
   moderators?: SpaceMember[];
+  myRole?: SpaceMemberRole;
+  pendingPostCount?: number | null;
 };
+
+export function isSpaceModerator(
+  space: Pick<SpaceDetail, "myRole"> | null | undefined,
+): boolean {
+  return space?.myRole === "MODERATOR";
+}
 
 export const SPACE_CATEGORIES = [
   "All",

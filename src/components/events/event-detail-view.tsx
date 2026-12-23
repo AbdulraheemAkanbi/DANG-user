@@ -42,6 +42,7 @@ import {
   type EventDetailTab,
 } from "@/lib/events-data";
 import { eventDetailPath } from "@/lib/events/normalize";
+import { eventLivePath } from "@/lib/live-session/paths";
 import { cn } from "@/lib/utils";
 
 const TABS: { id: EventDetailTab; label: string }[] = [
@@ -361,6 +362,17 @@ export function EventDetailView({ eventId }: { eventId: string }) {
                     RSVP to receive access details before the event starts.
                   </p>
                 ) : null}
+                {event.hasLiveRoom ? (
+                  <Button variant="brand" className="mt-4 rounded-full" asChild>
+                    <Link href={eventLivePath(event.id, { phase: "waiting" })}>
+                      Join live room
+                    </Link>
+                  </Button>
+                ) : (
+                  <p className="mt-4 text-xs text-neutral-secondary">
+                    In-app live room is not available for this event yet.
+                  </p>
+                )}
               </div>
             </>
           ) : (

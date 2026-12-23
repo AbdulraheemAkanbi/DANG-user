@@ -35,6 +35,7 @@ export function LifestyleProductRoute({ slug }: { slug: string }) {
         description: drop.description,
         subtitleMembers: drop.subtitleMembers,
         subtitleClosed: drop.subtitleClosed,
+        imageUrl: drop.imageUrl,
         testedWeeks: drop.testedWeeks,
       }}
       setItems={drop.contents}

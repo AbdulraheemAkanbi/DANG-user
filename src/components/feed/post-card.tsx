@@ -21,6 +21,7 @@ import { MutualAvatars } from "@/components/sisters/mutual-avatars";
 import { useAuthSession } from "@/app/signin/request";
 import { postAuthorProfileHref } from "@/lib/posts/post-author";
 import { profileViewerFromSession } from "@/lib/profile-routes";
+import { spaceLivePath } from "@/lib/live-session/paths";
 import { cn } from "@/lib/utils";
 
 /** Figma feed action row — reaction, reply, repost (not bookmark / share). */
@@ -31,6 +32,7 @@ type PostCardProps = {
   className?: string;
   postHref?: string;
   spaceId?: string;
+  spaceModerator?: boolean;
   /** When nested inside another surface (e.g. profile reply thread parent) */
   surface?: boolean;
   showActionDivider?: boolean;
@@ -72,6 +74,7 @@ export const PostCard = React.memo(function PostCard({
   className,
   postHref,
   spaceId,
+  spaceModerator = false,
   surface = true,
   showActionDivider = false,
   beforeActions,
@@ -98,6 +101,13 @@ export const PostCard = React.memo(function PostCard({
   }, [href, openShare, post]);
   const profileHref = postAuthorProfileHref(post, { postHref: href, viewer });
 
+  const onSpaceLiveJoined = React.useCallback(
+    (eventId: string, liveSpaceId: string) => {
+      router.push(spaceLivePath(liveSpaceId, eventId, { phase: "live" }));
+    },
+    [router],
+  );
+
   const shellClass = cn(
     surface && "dang-surface",
     "bg-neutral-white px-4 py-4 transition-colors hover:bg-neutral-white/95 sm:px-5",
@@ -111,6 +121,7 @@ export const PostCard = React.memo(function PostCard({
       avatarSize={layout === "detail" ? "lg" : "md"}
       postHref={href}
       spaceId={spaceId}
+      spaceModerator={spaceModerator}
       hideSpaceSubtitle={isSocialFeedCard || Boolean(post.postedAsTeam)}
     />
   );
@@ -122,6 +133,9 @@ export const PostCard = React.memo(function PostCard({
           live={post.live}
           spaceId={spaceId ?? post.spaceId!}
           variant="embedded"
+          onJoinSuccess={() =>
+            onSpaceLiveJoined(post.live!.eventId, spaceId ?? post.spaceId!)
+          }
         />
       ) : layout === "feed" ? (
         <Link href={href} className="mt-2 block">
@@ -198,6 +212,7 @@ function PostAuthorRow({
   avatarSize,
   postHref,
   spaceId,
+  spaceModerator,
   hideSpaceSubtitle,
 }: {
   post: FeedPost;
@@ -205,6 +220,7 @@ function PostAuthorRow({
   avatarSize: "md" | "lg";
   postHref: string;
   spaceId?: string;
+  spaceModerator?: boolean;
   hideSpaceSubtitle?: boolean;
 }) {
   const anonymous = Boolean(post.anonymous);
@@ -231,6 +247,7 @@ function PostAuthorRow({
         profileHref={profileHref}
         postHref={postHref}
         spaceId={spaceId}
+        spaceModerator={spaceModerator}
         hideSpaceSubtitle={hideSpaceSubtitle}
       />
     </div>
@@ -242,12 +259,14 @@ function PostAuthorMeta({
   profileHref,
   postHref,
   spaceId,
+  spaceModerator,
   hideSpaceSubtitle,
 }: {
   post: FeedPost;
   profileHref: string;
   postHref: string;
   spaceId?: string;
+  spaceModerator?: boolean;
   hideSpaceSubtitle?: boolean;
 }) {
   const anonymous = Boolean(post.anonymous);
@@ -318,7 +337,12 @@ function PostAuthorMeta({
             </>
           )}
         </div>
-        <PostMoreMenu post={post} postHref={postHref} spaceId={spaceId} />
+        <PostMoreMenu
+          post={post}
+          postHref={postHref}
+          spaceId={spaceId}
+          spaceModerator={spaceModerator}
+        />
       </div>
     </div>
   );
