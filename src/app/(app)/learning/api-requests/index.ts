@@ -1,5 +1,7 @@
 'use client'
 
+import * as React from 'react'
+
 import {
   LEARNING_CERTIFICATE_DETAIL,
   LEARNING_CERTIFICATES,
@@ -12,7 +14,8 @@ import {
 } from '@/constant/api-constant'
 import { useRequest } from '@/hooks/use-request'
 import { handleApiError } from '@/lib/api-error'
-import type { LearningHubTab } from '@/lib/learning/types'
+import { lessonNeighbors } from '@/lib/learning-data'
+import type { CourseModule, LearningHubTab } from '@/lib/learning/types'
 import {
   normalizeBuyCourseResult,
   normalizeCertificate,
@@ -25,6 +28,7 @@ import {
   normalizeMyEnrollmentsPage,
 } from '@/lib/learning/normalize'
 import {
+  keepPreviousData,
   useMutation,
   useQuery,
   useQueryClient,
@@ -117,6 +121,7 @@ export function useCourseDetailQuery(courseId: string | null) {
   return useQuery({
     queryKey: [LEARNING_COURSE_DETAIL, courseId],
     enabled: Boolean(courseId),
+    staleTime: 60_000,
     queryFn: async () => {
       const { data } = await request.get<unknown>(
         `/learning/courses/${courseId}`,
@@ -128,21 +133,48 @@ export function useCourseDetailQuery(courseId: string | null) {
   })
 }
 
+async function fetchLessonDetail(
+  request: ReturnType<typeof useRequest>,
+  lessonId: string,
+) {
+  const { data } = await request.get<unknown>(`/learning/lessons/${lessonId}`)
+  const lesson = normalizeLessonDetail(data)
+  if (!lesson) throw new Error('Lesson not found')
+  return lesson
+}
+
 export function useLessonDetailQuery(lessonId: string | null) {
   const request = useRequest()
 
   return useQuery({
     queryKey: [LEARNING_LESSON_DETAIL, lessonId],
     enabled: Boolean(lessonId),
-    queryFn: async () => {
-      const { data } = await request.get<unknown>(
-        `/learning/lessons/${lessonId}`,
-      )
-      const lesson = normalizeLessonDetail(data)
-      if (!lesson) throw new Error('Lesson not found')
-      return lesson
-    },
+    placeholderData: keepPreviousData,
+    staleTime: 120_000,
+    queryFn: () => fetchLessonDetail(request, lessonId!),
   })
+}
+
+/** Warm prev/next lesson payloads so in-player navigation stays instant. */
+export function usePrefetchAdjacentLessons(
+  modules: CourseModule[] | undefined,
+  lessonId: string,
+) {
+  const request = useRequest()
+  const queryClient = useQueryClient()
+
+  React.useEffect(() => {
+    if (!modules?.length) return
+    const { prev, next } = lessonNeighbors(modules, lessonId)
+    const prefetch = (id: string) =>
+      queryClient.prefetchQuery({
+        queryKey: [LEARNING_LESSON_DETAIL, id],
+        queryFn: () => fetchLessonDetail(request, id),
+        staleTime: 120_000,
+      })
+    if (prev) void prefetch(prev)
+    if (next) void prefetch(next)
+  }, [modules, lessonId, queryClient, request])
 }
 
 export function useContinueWatchingQuery(options?: { enabled?: boolean }) {

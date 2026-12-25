@@ -26,6 +26,7 @@ import {
   circleThreadPath,
   encodeChannelKey,
 } from "@/lib/chat/channel-route";
+import { chatInboxListWidth } from "@/lib/layout-breakpoints";
 import type { MessagesTab } from "@/lib/chat-data";
 import { cn } from "@/lib/utils";
 
@@ -78,7 +79,8 @@ export function MessagesListPanelConnected({
   return (
     <div
       className={cn(
-        "flex h-full w-full max-w-[340px] shrink-0 flex-col border-r border-neutral-border bg-neutral-background xl:max-w-[360px]",
+        "flex h-full w-full min-w-0 flex-col border-r border-neutral-border bg-neutral-background",
+        chatInboxListWidth,
         className,
       )}
     >

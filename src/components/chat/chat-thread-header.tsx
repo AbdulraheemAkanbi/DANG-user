@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import {
+  ChevronLeft,
   MoreHorizontal,
   Phone,
   Search,
@@ -18,6 +19,8 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import type { GroupThread, PersonalThread } from "@/lib/chat-data";
+import { chatThreadMobileBack } from "@/lib/layout-breakpoints";
+import { smartBackIconButtonClass } from "@/lib/navigation/smart-back";
 import { cn } from "@/lib/utils";
 
 export type ChatHeaderMenuActions = {
@@ -33,6 +36,7 @@ export type ChatHeaderMenuActions = {
 type PersonalHeaderProps = {
   thread: PersonalThread;
   infoHref: string;
+  inboxBackHref?: string;
   onAudioCall?: () => void;
   onVideoCall?: () => void;
   menu?: ChatHeaderMenuActions;
@@ -41,13 +45,24 @@ type PersonalHeaderProps = {
 export const ChatPersonalHeader = React.memo(function ChatPersonalHeader({
   thread,
   infoHref,
+  inboxBackHref,
   onAudioCall,
   onVideoCall,
   menu,
 }: PersonalHeaderProps) {
   return (
-    <header className="flex items-center justify-between gap-3 border-b border-neutral-border px-4 py-3">
-      <Link href={infoHref} className="flex min-w-0 items-center gap-3">
+    <header className="flex items-center justify-between gap-2 border-b border-neutral-border px-3 py-3 sm:gap-3 sm:px-4">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        {inboxBackHref ? (
+          <Link
+            href={inboxBackHref}
+            className={cn(smartBackIconButtonClass, chatThreadMobileBack)}
+            aria-label="Back to messages"
+          >
+            <ChevronLeft className="size-5" strokeWidth={2} />
+          </Link>
+        ) : null}
+      <Link href={infoHref} className="flex min-w-0 flex-1 items-center gap-3">
         <Avatar
           initials={thread.initials}
           color={thread.color}
@@ -61,6 +76,7 @@ export const ChatPersonalHeader = React.memo(function ChatPersonalHeader({
           ) : null}
         </div>
       </Link>
+      </div>
       <HeaderActions
         personal
         infoHref={infoHref}
@@ -74,6 +90,7 @@ export const ChatPersonalHeader = React.memo(function ChatPersonalHeader({
 
 type GroupHeaderProps = {
   thread: GroupThread;
+  inboxBackHref?: string;
   onAudioCall?: () => void;
   onVideoCall?: () => void;
   menu?: ChatHeaderMenuActions;
@@ -81,6 +98,7 @@ type GroupHeaderProps = {
 
 export const ChatGroupHeader = React.memo(function ChatGroupHeader({
   thread,
+  inboxBackHref,
   onAudioCall,
   onVideoCall,
   menu,
@@ -88,11 +106,21 @@ export const ChatGroupHeader = React.memo(function ChatGroupHeader({
   const { setRightPanel } = useChatUi();
 
   return (
-    <header className="flex items-center justify-between gap-3 border-b border-neutral-border px-4 py-3">
+    <header className="flex items-center justify-between gap-2 border-b border-neutral-border px-3 py-3 sm:gap-3 sm:px-4">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
+        {inboxBackHref ? (
+          <Link
+            href={inboxBackHref}
+            className={cn(smartBackIconButtonClass, chatThreadMobileBack)}
+            aria-label="Back to circles"
+          >
+            <ChevronLeft className="size-5" strokeWidth={2} />
+          </Link>
+        ) : null}
       <button
         type="button"
         onClick={() => setRightPanel("group-info")}
-        className="flex min-w-0 items-center gap-3 text-left"
+        className="flex min-w-0 flex-1 items-center gap-3 text-left"
       >
         <Avatar initials="IC" color="#817CE6" size="md" />
         <div className="min-w-0">
@@ -110,6 +138,7 @@ export const ChatGroupHeader = React.memo(function ChatGroupHeader({
           </p>
         </div>
       </button>
+      </div>
       <HeaderActions
         group
         circleId={thread.id}

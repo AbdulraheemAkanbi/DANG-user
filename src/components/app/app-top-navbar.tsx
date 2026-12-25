@@ -5,7 +5,10 @@ import Link from "next/link";
 import { Bell, MoreHorizontal } from "lucide-react";
 import Image from "next/image";
 
-import { AccountMenuList } from "@/components/app/sidebar-account-menu";
+import {
+  AccountMenuList,
+  useAccountMenuPopover,
+} from "@/components/app/sidebar-account-menu";
 import { Avatar } from "@/components/ui/avatar";
 import {
   Popover,
@@ -25,11 +28,12 @@ export const AppTopNavbar = React.memo(function AppTopNavbar({
 }) {
   const unreadQuery = useNotificationsUnreadCountQuery();
   const unreadCount = unreadQuery.data ?? 0;
+  const menu = useAccountMenuPopover();
 
   return (
     <header
       className={cn(
-        "sticky top-0 z-40 hidden w-full bg-neutral-background lg:block"
+        "sticky top-0 z-40 hidden w-full bg-neutral-background min-[521px]:block"
       )}
     >
       <div
@@ -86,7 +90,7 @@ export const AppTopNavbar = React.memo(function AppTopNavbar({
             )}
           </button>
 
-          <Popover>
+          <Popover open={menu.open} onOpenChange={menu.onOpenChange}>
             <PopoverTrigger asChild>
               <button
                 type="button"
@@ -102,7 +106,7 @@ export const AppTopNavbar = React.memo(function AppTopNavbar({
               sideOffset={8}
               className="w-[240px] rounded-[24px] border-neutral-border p-2 shadow-[0_8px_30px_rgba(26,26,26,0.12)]"
             >
-              <AccountMenuList />
+              <AccountMenuList onNavigate={menu.close} />
             </PopoverContent>
           </Popover>
         </div>

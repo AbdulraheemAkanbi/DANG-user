@@ -8,6 +8,7 @@ import { AlertCircle, Check, ChevronDown, CloudDownload } from "lucide-react";
 
 import { useCourseDetailQuery } from "@/app/(app)/learning/api-requests";
 import { CourseModuleAccordion } from "@/components/learning/course-module-accordion";
+import { CourseDetailMobileActionBar } from "@/components/learning/course-detail-mobile-action-bar";
 import { CourseProgressAside } from "@/components/learning/course-progress-aside";
 import { CourseTabBar } from "@/components/learning/course-tab-bar";
 import { LiveSessionsPanel } from "@/components/learning/live-sessions-panel";
@@ -23,6 +24,12 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { asideVariantForCourse, type CourseDetail, type CourseTabId } from "@/lib/learning-data";
 import type { CourseModule } from "@/lib/learning/types";
 import type { CourseResource } from "@/lib/learning/types";
+import {
+  courseDetailMainAsideOnly,
+  courseDetailMobileScrollPad,
+  courseDetailSideAside,
+  courseDetailSideLayout,
+} from "@/lib/layout-breakpoints";
 import { cn } from "@/lib/utils";
 
 function parseTab(value: string | null): CourseTabId {
@@ -97,7 +104,12 @@ function CourseDetailBody({
   const [aboutOpen, setAboutOpen] = React.useState(false);
 
   return (
-    <div className="min-h-full w-full bg-neutral-background pb-12">
+    <div
+      className={cn(
+        "min-h-full w-full bg-neutral-background pb-12",
+        courseDetailMobileScrollPad,
+      )}
+    >
       <Link
         href="/learning"
         className="inline-flex items-center gap-1 text-sm font-medium text-primary-500 hover:text-primary-600"
@@ -112,7 +124,7 @@ function CourseDetailBody({
         {course.title}
       </h1>
 
-      <div className="mt-4 flex flex-col items-start gap-6 lg:flex-row">
+      <div className={cn("mt-4", courseDetailSideLayout)}>
         <div className="min-w-0 flex-1">
           {course.thumbnailUrl ? (
             <div className="relative aspect-[21/9] w-full overflow-hidden rounded-2xl bg-gradient-to-br from-[#B8A99A] via-[#D4C8BC] to-[#EDE6DF]">
@@ -133,7 +145,8 @@ function CourseDetailBody({
             course={course}
             modules={modules}
             variant={asideVariant}
-            className="mt-4 lg:hidden"
+            hidePrimaryAction
+            className={cn("mt-4", courseDetailMainAsideOnly)}
           />
 
           <CourseTabBar courseId={course.id} tab={tab} className="mt-6" />
@@ -174,9 +187,15 @@ function CourseDetailBody({
           course={course}
           modules={modules}
           variant={asideVariant}
-          className="hidden lg:block"
+          className={courseDetailSideAside}
         />
       </div>
+
+      <CourseDetailMobileActionBar
+        course={course}
+        modules={modules}
+        variant={asideVariant}
+      />
     </div>
   );
 }
@@ -186,20 +205,22 @@ function CourseProgressRail({
   modules,
   variant,
   className,
+  hidePrimaryAction,
 }: {
   course: CourseDetail;
   modules: CourseModule[];
   variant: ReturnType<typeof asideVariantForCourse>;
   className?: string;
+  hidePrimaryAction?: boolean;
 }) {
   return (
-    <aside
-      className={cn(
-        "w-full shrink-0 lg:w-[300px] lg:sticky lg:top-20 xl:w-[340px]",
-        className,
-      )}
-    >
-      <CourseProgressAside course={course} modules={modules} variant={variant} />
+    <aside className={className}>
+      <CourseProgressAside
+        course={course}
+        modules={modules}
+        variant={variant}
+        hidePrimaryAction={hidePrimaryAction}
+      />
     </aside>
   );
 }

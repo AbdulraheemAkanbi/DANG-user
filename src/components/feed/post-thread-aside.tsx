@@ -12,8 +12,13 @@ import {
 } from "@/app/(app)/profile/api-requests/users";
 import { useUserGroupsInCommonQuery } from "@/app/(app)/profile/api-requests/relationships";
 import { useAuthSession } from "@/app/signin/request";
+import {
+  AppAsideFeedFallback,
+  asideRailSurfaceClassName,
+} from "@/components/app/app-aside-feed-fallback";
 import { AsideSearch } from "@/components/app/aside-search";
 import { ProfileMutualFriendsAside } from "@/components/profile/profile-mutual-friends-aside";
+import { PostThreadAsideSkeleton } from "@/components/ui/content-skeleton";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { handleApiError } from "@/lib/api-error";
@@ -56,15 +61,22 @@ export const PostThreadAside = React.memo(function PostThreadAside({
       ? profile!.spacesInCommonCount
       : (groupsQuery.data?.length ?? 0);
 
+  const authorReady = showAuthorRail && Boolean(profile);
+  const authorLoading =
+    !authorReady &&
+    (threadQuery.isPending ||
+      (threadQuery.isFetching && !post) ||
+      (showAuthorRail &&
+        (profileQuery.isPending || profileQuery.isFetching)));
+  const feedFallback = !authorReady && !authorLoading;
+
   return (
-    <aside className="hidden h-full w-[372px] shrink-0 flex-col gap-4 overflow-y-auto rounded-[20px] bg-neutral-background py-4 xl:flex">
+    <aside className={asideRailSurfaceClassName}>
       <AsideSearch />
 
-      {showAuthorRail && profileQuery.isPending ? (
-        <div className="mx-0 h-28 animate-pulse rounded-2xl bg-neutral-surface" />
-      ) : null}
+      {authorLoading ? <PostThreadAsideSkeleton /> : null}
 
-      {showAuthorRail && profile ? (
+      {authorReady && profile ? (
         <>
           <PostThreadAuthorCard profile={profile} />
           <PostThreadSpacesInCommon
@@ -76,6 +88,8 @@ export const PostThreadAside = React.memo(function PostThreadAside({
           <ProfileMutualFriendsAside profile={profile} userId={profile.id} />
         </>
       ) : null}
+
+      {feedFallback ? <AppAsideFeedFallback includeSearch={false} /> : null}
     </aside>
   );
 });

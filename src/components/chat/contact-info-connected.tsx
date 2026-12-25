@@ -39,8 +39,14 @@ import {
 import { toggleChannelMute } from '@/lib/chat/channel-header-actions'
 import { EmptyState } from '@/components/ui/empty-state'
 import { loadChannelMediaSummary } from '@/lib/chat/channel-media-summary'
+import {
+  chatInfoPageAside,
+  chatInfoPageGrid,
+  chatInfoPageMain,
+} from '@/lib/layout-breakpoints'
 import { toast } from 'sonner'
 import type { Channel } from 'stream-chat'
+import { cn } from '@/lib/utils'
 
 export function ContactInfoConnected({
   channelRef,
@@ -163,8 +169,8 @@ export function ContactInfoConnected({
         </div>
       </div>
 
-      <div className="mx-auto mt-6 grid max-w-6xl gap-6 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_min(100%,320px)]">
-        <div className="min-w-0 order-1">
+      <div className={cn('px-4 sm:px-6', chatInfoPageGrid)}>
+        <div className={cn(chatInfoPageMain)}>
           <div className="rounded-[20px] border border-neutral-border bg-neutral-white p-6 text-center shadow-sm">
             <Avatar initials={initials} color={color} size="xl" />
             <h2 className="mt-4 text-xl font-bold">{title}</h2>
@@ -214,7 +220,7 @@ export function ContactInfoConnected({
           />
         </div>
 
-        <aside className="min-w-0 order-2 space-y-4 lg:order-none">
+        <aside className={cn('space-y-4', chatInfoPageAside)}>
           <section className="rounded-[20px] border border-neutral-border bg-neutral-white p-4">
             <div className="flex items-center justify-between">
               <p className="text-sm font-bold">Shared media</p>

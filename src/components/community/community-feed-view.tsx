@@ -13,6 +13,7 @@ import {
   type PostSearchRecent,
 } from "@/app/(app)/home/api-requests/posts/search";
 import { PostCard } from "@/components/feed/post-card";
+import { InPageRightRail } from "@/components/app/in-page-right-rail";
 import { SpaceAboutAsideRoute } from "@/components/spaces/space-about-aside-route";
 import { CommunityFeedSkeleton } from "@/components/ui/content-skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -165,7 +166,7 @@ export function CommunityFeedView() {
   const mainColumn = (
     <div className="min-h-full min-w-0 flex-1 bg-neutral-background">
       <header className="sticky top-0 z-20 bg-neutral-background">
-        <div className="flex items-center gap-2 bg-neutral-white/95 px-3 py-3 backdrop-blur sm:px-4">
+        <div className="flex items-center gap-2 bg-neutral-white/95 py-3 backdrop-blur max-[520px]:px-0 min-[521px]:px-3 sm:px-4">
           <SmartBackButton
             fallback="/home"
             className={smartBackIconButtonClass}
@@ -200,7 +201,7 @@ export function CommunityFeedView() {
           </div>
         </div>
         {hashtagParam && !debouncedQ ? (
-          <p className="border-b border-neutral-border bg-neutral-background px-4 py-2 text-sm font-semibold text-primary-600">
+          <p className="border-b border-neutral-border bg-neutral-background py-2 text-sm font-semibold text-primary-600 max-[520px]:px-0 min-[521px]:px-4">
             #{hashtagParam}
           </p>
         ) : null}
@@ -237,7 +238,7 @@ export function CommunityFeedView() {
       </header>
 
       {idle ? (
-        <section className="px-4 py-6 sm:px-5">
+        <section className="py-6 max-[520px]:px-0 min-[521px]:px-4 sm:px-5">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-[10px] font-bold uppercase tracking-wide text-neutral-placeholder">
               Recent searches
@@ -352,9 +353,13 @@ export function CommunityFeedView() {
   );
 
   return (
-    <div className="flex min-h-full w-full gap-9">
+    <div className="flex min-h-full w-full items-start gap-4 xl:gap-9">
       {mainColumn}
-      {spaceId ? <SpaceAboutAsideRoute spaceId={spaceId} /> : null}
+      {spaceId ? (
+        <InPageRightRail>
+          <SpaceAboutAsideRoute spaceId={spaceId} />
+        </InPageRightRail>
+      ) : null}
     </div>
   );
 }

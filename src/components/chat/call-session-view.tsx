@@ -26,11 +26,7 @@ import {
   channelAvatarMeta,
   channelDisplayTitle,
 } from '@/lib/chat/channel-display'
-import {
-  chatThreadPath,
-  decodeChannelKey,
-  type ChatChannelRef,
-} from '@/lib/chat/channel-route'
+import { chatThreadPath, type ChatChannelRef } from '@/lib/chat/channel-route'
 import { cn } from '@/lib/utils'
 type CallSessionViewProps = {
   channelRef: ChatChannelRef
@@ -308,8 +304,4 @@ function CallControl({
       <Icon className="size-5" />
     </button>
   )
-}
-
-export function decodeCallChannelKey(channelKey: string) {
-  return decodeChannelKey(channelKey)
 }

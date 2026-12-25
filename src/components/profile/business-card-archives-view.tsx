@@ -16,6 +16,14 @@ import { mutationOnError } from '@/lib/api-error'
 import { BusinessCardArchivesSkeleton } from '@/components/ui/content-skeleton'
 import { EmptyState } from '@/components/ui/empty-state'
 import type { DirectoryBusiness } from '@/types/directory-business'
+import {
+  profileBusinessArchivesGrid,
+  profileBusinessArchivesHelpAside,
+  profileBusinessHeaderCtaInline,
+  profileBusinessHeaderCtaStacked,
+  profileBusinessStackHelpFirst,
+  profileBusinessStackMainSecond,
+} from '@/lib/layout-breakpoints'
 import { cn } from '@/lib/utils'
 
 const ARCHIVE_AVATAR_TONES = [
@@ -63,7 +71,10 @@ export function BusinessCardArchivesView() {
         trailing={
           <Button
             variant="brand"
-            className="h-10 shrink-0 rounded-full px-4 text-sm"
+            className={cn(
+              'h-10 shrink-0 rounded-full px-4 text-sm',
+              profileBusinessHeaderCtaInline,
+            )}
             asChild
           >
             <Link href="/profile/business-card/new">
@@ -73,6 +84,15 @@ export function BusinessCardArchivesView() {
           </Button>
         }
       />
+
+      <div className={cn('px-1 sm:px-2', profileBusinessHeaderCtaStacked)}>
+        <Button variant="brand" className="h-11 w-full rounded-full text-sm" asChild>
+          <Link href="/profile/business-card/new">
+            <Plus className="size-4" />
+            Add New Business
+          </Link>
+        </Button>
+      </div>
 
       {mineQuery.isPending ? (
         <BusinessCardArchivesSkeleton />
@@ -104,8 +124,13 @@ function ArchivesGrid({
   onDeleteRequest: (business: DirectoryBusiness) => void
 }) {
   return (
-    <div className="mt-6 grid w-full items-start gap-6 px-1 sm:px-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
-      <section className="dang-surface h-fit w-full self-start divide-y divide-neutral-border overflow-hidden rounded-[20px] bg-neutral-white">
+    <div className={cn('mt-6 px-1 sm:px-2', profileBusinessArchivesGrid)}>
+      <section
+        className={cn(
+          'dang-surface h-fit w-full min-w-0 self-start divide-y divide-neutral-border overflow-hidden rounded-[20px] bg-neutral-white',
+          profileBusinessStackMainSecond,
+        )}
+      >
         {archived.length === 0 ? (
           <EmptyState
             compact
@@ -187,7 +212,13 @@ function ArchivesGrid({
 
 function ArchiveHelpAside() {
   return (
-    <aside className="dang-surface h-fit w-full max-w-[340px] self-start rounded-[20px] bg-neutral-white p-5 lg:justify-self-end">
+    <aside
+      className={cn(
+        'dang-surface h-fit self-start rounded-[20px] bg-neutral-white p-5',
+        profileBusinessStackHelpFirst,
+        profileBusinessArchivesHelpAside,
+      )}
+    >
       <div className="flex items-center gap-3">
         <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-100 text-primary-600">
           <Archive className="size-5" strokeWidth={2} />

@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 
 import { useSpacesListQuery } from "@/app/spaces/api-requests";
+import { getHomeFeedTab } from "@/lib/home-feed-tab";
 import { HUB_HORIZONTAL_RAIL_SNAP } from "@/components/feed/hub-layout";
 import { HubSectionHeader } from "@/components/feed/hub-section-header";
 import type { SpaceListItem } from "@/lib/spaces-data";
@@ -28,6 +29,12 @@ export const HubYourSpaces = React.memo(function HubYourSpaces() {
   });
 
   const spaces = listQuery.data?.spaces ?? [];
+
+  React.useEffect(() => {
+    if (!listQuery.isFetched) return;
+    if (getHomeFeedTab() !== "hub") return;
+    window.dispatchEvent(new Event("resize"));
+  }, [listQuery.isFetched, spaces.length]);
 
   if (!listQuery.isFetched) {
     return null;

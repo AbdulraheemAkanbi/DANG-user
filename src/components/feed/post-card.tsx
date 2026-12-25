@@ -15,6 +15,7 @@ import {
   useShareSheet,
 } from "@/components/share/use-share-sheet";
 import { PostReactionControl } from "@/components/feed/post-reaction-control";
+import { PendingPostModerationButtons } from "@/components/spaces/moderator/pending-post-moderation-buttons";
 import type { FeedPost } from "@/lib/dummy-data";
 import { getAvatarImageSrc } from "@/lib/marketing-images";
 import { MutualAvatars } from "@/components/sisters/mutual-avatars";
@@ -45,7 +46,11 @@ type PostCardProps = {
   cardNavigable?: boolean;
   replyPreviewLabel?: string;
   /** Logged-in user's profile Posts tab — heart, comment, share; repost/save in ⋯ menu */
-  actionBar?: "feed" | "profile-own";
+  actionBar?: "feed" | "profile-own" | "moderation-pending";
+  /** With `actionBar="moderation-pending"` — Reject / Approve on the action row. */
+  onModerationReject?: () => void;
+  onModerationApprove?: () => void;
+  moderationActionsDisabled?: boolean;
 };
 
 function formatCount(n: number) {
@@ -84,6 +89,9 @@ export const PostCard = React.memo(function PostCard({
   cardNavigable = false,
   replyPreviewLabel,
   actionBar = "feed",
+  onModerationReject,
+  onModerationApprove,
+  moderationActionsDisabled = false,
 }: PostCardProps) {
   const router = useRouter();
   const { data: session } = useAuthSession();
@@ -151,9 +159,13 @@ export const PostCard = React.memo(function PostCard({
         post={post}
         href={href}
         layout={layout}
-        variant={actionBar}
+        variant={actionBar === "moderation-pending" ? "feed" : actionBar}
         showActionDivider={actionDivider}
         onShare={onSharePost}
+        moderationPending={actionBar === "moderation-pending"}
+        onModerationReject={onModerationReject}
+        onModerationApprove={onModerationApprove}
+        moderationActionsDisabled={moderationActionsDisabled}
       />
       {showReplyPreview && layout === "feed" && post.replies > 0 ? (
         <Link href={href} className="mt-3 block">
@@ -388,6 +400,10 @@ function PostActionBar({
   variant,
   showActionDivider,
   onShare,
+  moderationPending,
+  onModerationReject,
+  onModerationApprove,
+  moderationActionsDisabled,
 }: {
   post: FeedPost;
   href: string;
@@ -395,10 +411,46 @@ function PostActionBar({
   variant: "feed" | "profile-own";
   showActionDivider: boolean;
   onShare?: () => void;
+  moderationPending?: boolean;
+  onModerationReject?: () => void;
+  onModerationApprove?: () => void;
+  moderationActionsDisabled?: boolean;
 }) {
   const detail = layout === "detail";
   const reactionCountLabel = formatCount(post.likes);
   const profileOwn = variant === "profile-own" && !detail;
+
+  if (moderationPending) {
+    return (
+      <div
+        className={cn(
+          "mt-3 flex w-full items-center justify-between gap-2 text-neutral-placeholder",
+          showActionDivider && "border-t border-neutral-border pt-3",
+        )}
+      >
+        <div className="flex min-w-0 items-center gap-1">
+          <PostReactionControl
+            post={post}
+            countLabel={reactionCountLabel}
+            inactiveClassName={POST_ENGAGEMENT_ICON}
+          />
+          <Action
+            icon={MessageSquare}
+            label={formatCount(post.replies)}
+            href={href}
+            tone="engagement"
+          />
+        </div>
+        {onModerationReject && onModerationApprove ? (
+          <PendingPostModerationButtons
+            onReject={onModerationReject}
+            onApprove={onModerationApprove}
+            disabled={moderationActionsDisabled}
+          />
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div

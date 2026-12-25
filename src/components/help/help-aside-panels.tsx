@@ -98,22 +98,22 @@ export const HelpContactAside = React.memo(function HelpContactAside() {
   const replyTime = useSupportReplyTimeQuery()
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="rounded-[20px] border border-neutral-border bg-neutral-white p-4">
+    <div className="flex w-full min-w-0 flex-col gap-3">
+      <div className="w-full min-w-0 rounded-[16px] border border-neutral-border bg-neutral-white p-3 sm:p-4">
         <p className="text-sm font-bold text-neutral-black">
           Other ways to reach us
         </p>
-        <ul className="mt-3 space-y-2">
+        <ul className="mt-2 space-y-0.5">
           {OTHER_CONTACT_WAYS.map((way) => {
             const inner = (
               <>
                 <span
                   className={cn(
-                    'inline-flex size-10 shrink-0 items-center justify-center rounded-xl',
+                    'inline-flex size-9 shrink-0 items-center justify-center rounded-lg',
                     way.iconBg,
                   )}
                 >
-                  <Headphones className={cn('size-4', way.iconColor)} />
+                  <Headphones className={cn('size-3.5', way.iconColor)} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold">{way.label}</span>
@@ -131,14 +131,14 @@ export const HelpContactAside = React.memo(function HelpContactAside() {
                 {'href' in way && way.href ? (
                   <Link
                     href={way.href}
-                    className="flex items-center gap-3 rounded-xl px-2 py-2 hover:bg-neutral-surface"
+                    className="flex min-w-0 items-center gap-2.5 rounded-lg px-1 py-2 hover:bg-neutral-surface"
                   >
                     {inner}
                   </Link>
                 ) : (
                   <button
                     type="button"
-                    className="flex w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-neutral-surface"
+                    className="flex w-full min-w-0 items-center gap-2.5 rounded-lg px-1 py-2 text-left hover:bg-neutral-surface"
                   >
                     {inner}
                   </button>
@@ -148,8 +148,8 @@ export const HelpContactAside = React.memo(function HelpContactAside() {
           })}
         </ul>
       </div>
-      <div className="flex gap-3 rounded-[20px] border border-emerald-200 bg-emerald-50/80 p-4 text-sm text-emerald-900">
-        <span className="text-lg" aria-hidden>
+      <div className="flex w-full min-w-0 gap-2.5 rounded-[16px] border border-emerald-200 bg-emerald-50/80 p-3 text-sm leading-snug text-emerald-900 sm:p-4">
+        <span className="text-base" aria-hidden>
           ⏱
         </span>
         <p>

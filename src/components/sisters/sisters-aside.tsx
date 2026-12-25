@@ -23,7 +23,7 @@ export const SistersAside = React.memo(function SistersAside({
   return (
     <aside
       className={cn(
-        "hidden h-full w-[372px] shrink-0 flex-col gap-4 overflow-y-auto rounded-[20px] bg-neutral-background py-4 xl:flex",
+        "flex w-full min-w-0 flex-col gap-4 rounded-[20px] bg-neutral-background py-4",
         className
       )}
     >

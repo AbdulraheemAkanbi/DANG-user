@@ -13,12 +13,17 @@ import { LANGUAGE_API_TO_LABEL } from "@/lib/users/settings-normalize";
 import { SettingsIdentityBanner } from "@/components/settings/settings-identity-banner";
 import { NavRow } from "@/components/settings/settings-side-nav";
 import {
+  settingsHubGrid,
+  settingsStickyNavColumn,
+} from "@/lib/layout-breakpoints";
+import {
   SETTINGS_ACCOUNT_ITEMS,
   SETTINGS_DANGER_ITEMS,
   SETTINGS_MEMBERSHIP_ITEMS,
   SETTINGS_PRIVACY_ITEMS,
   type SettingsSection,
 } from "@/lib/settings-data";
+import { cn } from "@/lib/utils";
 
 export function SettingsHubView() {
   const router = useRouter();
@@ -91,8 +96,13 @@ export function SettingsHubView() {
   <>
       <SettingsIdentityBanner />
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:items-start">
-        <section className="dang-surface bg-neutral-white p-2 sm:p-3">
+      <div className={cn("mt-6", settingsHubGrid)}>
+        <section
+          className={cn(
+            "dang-surface bg-neutral-white p-2 sm:p-3",
+            settingsStickyNavColumn,
+          )}
+        >
           <p className="px-2 pt-1 text-[10px] font-bold uppercase tracking-wide text-neutral-placeholder">
             Account
           </p>

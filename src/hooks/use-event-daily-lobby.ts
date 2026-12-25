@@ -70,6 +70,8 @@ export function useEventDailyLobby(
   const [loading, setLoading] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
   const callRef = React.useRef<DailyCall | null>(null)
+  const fetchJoinCredentialsRef = React.useRef(fetchJoinCredentials)
+  fetchJoinCredentialsRef.current = fetchJoinCredentials
 
   const syncPeers = React.useCallback((call: DailyCall) => {
     const all = mapWaitingPeers(call)
@@ -85,7 +87,7 @@ export function useEventDailyLobby(
       setLoading(true)
       setError(null)
       try {
-        const creds = await fetchJoinCredentials()
+        const creds = await fetchJoinCredentialsRef.current()
         if (cancelled) return
 
         const call = Daily.createCallObject({
@@ -135,7 +137,7 @@ export function useEventDailyLobby(
         call.destroy()
       }
     }
-  }, [authorName, enabled, fetchJoinCredentials, syncPeers])
+  }, [authorName, enabled, syncPeers])
 
   const leaveLobbyBeforeLive = React.useCallback(async () => {
     const call = callRef.current

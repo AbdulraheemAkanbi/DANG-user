@@ -49,14 +49,13 @@ export function SistersNearbyListView() {
       />
 
       {nearbyQuery.isPending ? (
-        <div className="mt-6 space-y-3">
+        <ul className="mt-6 flex flex-col gap-2" role="list">
           {[0, 1, 2].map((i) => (
-            <div
-              key={i}
-              className="h-28 animate-pulse rounded-2xl bg-neutral-surface"
-            />
+            <li key={i} className="list-none">
+              <div className="h-[4.5rem] w-full animate-pulse rounded-2xl bg-neutral-surface sm:h-24" />
+            </li>
           ))}
-        </div>
+        </ul>
       ) : nearbyQuery.isError ? (
         <SistersSectionError
           className="mt-6"
@@ -90,16 +89,18 @@ export function SistersNearbyListView() {
             </p>
           ) : null}
 
-          <div className="mt-6 space-y-3">
+          <ul className="mt-6 flex w-full flex-col gap-2" role="list">
             {items.map((sister) => (
-              <SisterListRowConnected key={sister.id} sister={sister} />
+              <li key={sister.id} className="list-none">
+                <SisterListRowConnected sister={sister} compact />
+              </li>
             ))}
-          </div>
+          </ul>
 
           {nearbyQuery.hasNextPage ? (
             <Button
               variant="outline"
-              className="mt-8 w-full rounded-full"
+              className="mt-4 w-full rounded-full"
               disabled={nearbyQuery.isFetchingNextPage}
               onClick={() => nearbyQuery.fetchNextPage()}
             >

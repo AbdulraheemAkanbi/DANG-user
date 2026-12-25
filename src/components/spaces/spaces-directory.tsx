@@ -17,6 +17,10 @@ import {
 import { SpaceListRow } from "@/components/spaces/space-list-row";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { DISCOVER_CHIP_ALL } from "@/lib/spaces-directory-constants";
+import {
+  spacesDirectoryGrid,
+  spacesDirectoryInsetX,
+} from "@/lib/layout-breakpoints";
 import { cn } from "@/lib/utils";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -24,7 +28,7 @@ const SEARCH_DEBOUNCE_MS = 300;
 function SpacesDirectorySkeleton({ view }: { view: SpacesViewMode }) {
   if (view === "grid") {
     return (
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      <div className={spacesDirectoryGrid}>
         {Array.from({ length: 6 }, (_, i) => (
           <div
             key={`sk-grid-${i}`}
@@ -49,15 +53,15 @@ function SpacesDirectorySkeleton({ view }: { view: SpacesViewMode }) {
         <div
           key={`sk-list-${i}`}
           className={cn(
-            "dang-surface flex animate-pulse gap-4 bg-neutral-white p-4 sm:flex-row sm:items-center",
+            "dang-surface flex animate-pulse flex-row items-center gap-3 bg-neutral-white p-3 sm:gap-4 sm:p-4",
           )}
         >
-          <div className="h-[100px] w-full rounded-xl bg-neutral-surface sm:h-[88px] sm:w-[140px]" />
+          <div className="h-[72px] w-[88px] shrink-0 rounded-xl bg-neutral-surface sm:h-[88px] sm:w-[140px]" />
           <div className="min-w-0 flex-1 space-y-2">
             <div className="h-5 w-2/3 rounded-lg bg-neutral-surface" />
             <div className="h-3 w-1/2 rounded bg-neutral-surface" />
           </div>
-          <div className="h-10 w-full rounded-full bg-neutral-surface sm:w-[120px]" />
+          <div className="h-9 w-[88px] shrink-0 rounded-full bg-neutral-surface sm:h-10 sm:w-[120px]" />
         </div>
       ))}
     </div>
@@ -113,7 +117,12 @@ export const SpacesDirectory = React.memo(function SpacesDirectory() {
     || (listQuery.isFetching && isSearching);
 
   return (
-    <div className="min-h-full w-full bg-neutral-background">
+    <div
+      className={cn(
+        "min-h-full w-full bg-neutral-background",
+        spacesDirectoryInsetX,
+      )}
+    >
       <SpacesDirectoryHeader
         tab={tab}
         onTabChange={setTab}
@@ -144,7 +153,7 @@ export const SpacesDirectory = React.memo(function SpacesDirectory() {
         {!showSkeleton && !listQuery.isError && spaces.length > 0
           ? view === "grid"
             ? (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              <div className={spacesDirectoryGrid}>
                 {spaces.map((space) => (
                   <SpaceCard key={space.id} space={space} />
                 ))}

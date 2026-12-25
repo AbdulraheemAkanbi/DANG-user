@@ -25,6 +25,12 @@ import {
   eventLocationSubline,
 } from "@/lib/events/location-label";
 import { eventDetailPath } from "@/lib/events/normalize";
+import {
+  eventReserveFormActions,
+  eventReserveFormColumn,
+  eventReserveLayout,
+  eventReserveSummaryColumn,
+} from "@/lib/layout-breakpoints";
 import { cn } from "@/lib/utils";
 
 type Step = 1 | 2 | 3;
@@ -107,14 +113,19 @@ export function EventReserveView({
           </section>
         </div>
       ) : (
-        <div className="mt-8 grid gap-6 lg:grid-cols-[360px_minmax(0,1fr)] lg:items-start">
+        <div className={cn("mt-8", eventReserveLayout)}>
           <ReserveSummaryCard
             event={event}
             variant={activeStep === 2 ? "payment" : "details"}
             price={price}
           />
 
-          <section className="w-full min-w-0 rounded-[20px] border border-neutral-border bg-neutral-white p-5 sm:p-6">
+          <section
+            className={cn(
+              eventReserveFormColumn,
+              "rounded-[20px] border border-neutral-border bg-neutral-white p-5 sm:p-6",
+            )}
+          >
             {activeStep === 1 ? (
               <DetailsForm
                 path={path}
@@ -159,12 +170,17 @@ function ReserveSummaryCard({
   const timeRange = `${event.time}${event.endTime ? ` – ${event.endTime}` : ""}`;
 
   return (
-    <article className="h-fit w-full max-w-[360px] self-start rounded-[20px] border border-neutral-border bg-neutral-white p-4">
+    <article
+      className={cn(
+        "h-fit w-full self-start rounded-[20px] border border-neutral-border bg-neutral-white p-4",
+        eventReserveSummaryColumn,
+      )}
+    >
       <EventThumbnail
         eventId={event.id}
         imageUrl={event.imageUrl}
-        className="h-[170px] w-full rounded-2xl"
-        sizes="(max-width: 768px) 100vw, 400px"
+        className="h-[min(170px,42vw)] min-h-[140px] w-full rounded-2xl min-[751px]:h-[170px]"
+        sizes="(max-width: 750px) 100vw, 38vw"
       />
       <h2 className="mt-4 font-bold leading-snug text-neutral-black">{event.title}</h2>
       <ul className="mt-3 space-y-2 text-sm text-neutral-secondary">
@@ -247,7 +263,7 @@ function DetailsForm({
           onContinue();
         }}
       >
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 min-[1001px]:grid-cols-2">
           <FormField
             label="Full Name"
             required
@@ -278,14 +294,14 @@ function DetailsForm({
           </span>
           Your ticket and QR code will be sent to this email.
         </p>
-        <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
-          <Button variant="outline" className="sm:min-w-[120px]" asChild>
+        <div className={eventReserveFormActions}>
+          <Button variant="outline" className="min-[1001px]:min-w-[120px]" asChild>
             <Link href={path}>Cancel</Link>
           </Button>
           <Button
             type="submit"
             variant="brand"
-            className="sm:min-w-[200px]"
+            className="min-[1001px]:min-w-[200px]"
             disabled={isBusy || !fullName.trim() || !email.trim()}
           >
             {isFree ? "Complete RSVP" : "Continue to Payment"}
@@ -353,14 +369,14 @@ function PaymentForm({
         Card entry happens in the Paystack window — nothing is stored on this page.
       </p>
 
-      <div className="mt-8 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-        <Button variant="outline" className="sm:min-w-[100px]" asChild>
+      <div className={cn("mt-8", eventReserveFormActions)}>
+        <Button variant="outline" className="min-[1001px]:min-w-[100px]" asChild>
           <Link href={`${path}/reserve`}>Back</Link>
         </Button>
         <Button
           type="button"
           variant="brand"
-          className="sm:min-w-[180px]"
+          className="min-[1001px]:min-w-[180px]"
           disabled={isBusy}
           onClick={onPay}
         >

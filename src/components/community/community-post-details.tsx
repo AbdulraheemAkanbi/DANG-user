@@ -291,7 +291,7 @@ export function CommunityPostDetails({
           </div>
         ) : null}
         <form
-          className="flex flex-col gap-3 sm:flex-row sm:items-center"
+          className="flex items-center gap-2 sm:gap-3"
           onSubmit={(e) => {
             e.preventDefault();
             void handleReply();
@@ -301,43 +301,31 @@ export function CommunityPostDetails({
             initials={me.initials}
             src={me.avatarUrl}
             size="md"
-            className="hidden shrink-0 self-center sm:block"
+            className="shrink-0"
           />
-          <div className="flex min-w-0 flex-1 items-center gap-2">
-            <Avatar
-              initials={me.initials}
-              src={me.avatarUrl}
-              size="md"
-              className="shrink-0 self-center sm:hidden"
-            />
-            <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
-              <label className="sr-only" htmlFor="community-post-reply">
-                Post your reply
-              </label>
-              <input
-                ref={replyInputRef}
-                id="community-post-reply"
-                type="text"
-                value={reply}
-                onChange={(e) => setReply(e.target.value)}
-                placeholder={
-                  replyingTo
-                    ? `Reply to ${replyingTo.name}…`
-                    : "Post your reply"
-                }
-                className="h-11 min-w-0 flex-1 rounded-full border border-neutral-border bg-neutral-white px-4 text-sm text-neutral-dark outline-none placeholder:text-neutral-placeholder focus:border-primary-400 focus:ring-2 focus:ring-primary-500/20"
-              />
-              <Button
-                type="submit"
-                variant="brand"
-                size="sm"
-                disabled={!canReply}
-                className="h-11 w-full shrink-0 rounded-full px-5 sm:w-auto"
-              >
-                Reply
-              </Button>
-            </div>
-          </div>
+          <label className="sr-only" htmlFor="community-post-reply">
+            Post your reply
+          </label>
+          <input
+            ref={replyInputRef}
+            id="community-post-reply"
+            type="text"
+            value={reply}
+            onChange={(e) => setReply(e.target.value)}
+            placeholder={
+              replyingTo ? `Reply to ${replyingTo.name}…` : "Post your reply"
+            }
+            className="h-11 min-w-0 flex-1 rounded-full border border-neutral-border bg-neutral-white px-4 text-sm text-neutral-dark outline-none placeholder:text-neutral-placeholder focus:border-primary-400 focus:ring-2 focus:ring-primary-500/20"
+          />
+          <Button
+            type="submit"
+            variant="brand"
+            size="sm"
+            disabled={!canReply}
+            className="h-11 shrink-0 rounded-full px-4 sm:px-5"
+          >
+            Reply
+          </Button>
         </form>
       </article>
 

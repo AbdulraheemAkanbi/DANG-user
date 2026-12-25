@@ -24,13 +24,13 @@ export const SpaceListRow = React.memo(function SpaceListRow({
   return (
     <article
       className={cn(
-        "dang-surface flex flex-col gap-4 bg-neutral-white p-4 sm:flex-row sm:items-center",
+        "dang-surface flex flex-row items-center gap-3 bg-neutral-white p-3 sm:gap-4 sm:p-4",
         className
       )}
     >
       <Link
         href={spaceDetailPath(space)}
-        className="block h-[100px] w-full shrink-0 overflow-hidden rounded-xl sm:h-[88px] sm:w-[140px]"
+        className="block h-[72px] w-[88px] shrink-0 overflow-hidden rounded-xl sm:h-[88px] sm:w-[140px]"
       >
         <SpaceCoverPlaceholder
           seed={space.id}
@@ -53,7 +53,7 @@ export const SpaceListRow = React.memo(function SpaceListRow({
         <p className="text-xs text-neutral-secondary">{space.category}</p>
         <SpaceModeratorAvatarStack
           moderators={space.moderators}
-          className="mt-2"
+          className="mt-1.5 hidden min-[400px]:flex sm:mt-2"
         />
       </div>
 
@@ -61,7 +61,7 @@ export const SpaceListRow = React.memo(function SpaceListRow({
         asChild
         variant="brand"
         size="sm"
-        className="h-10 w-full shrink-0 rounded-full sm:w-auto sm:min-w-[120px]"
+        className="h-9 shrink-0 rounded-full px-3 text-xs sm:h-10 sm:min-w-[120px] sm:px-4 sm:text-sm"
       >
         <Link href={spaceDetailPath(space)}>{ctaLabel}</Link>
       </Button>

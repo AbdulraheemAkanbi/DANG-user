@@ -27,6 +27,13 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { PagePagination } from '@/components/ui/page-pagination'
 import { Button } from '@/components/ui/button'
 import { parseRequestsTab, type RequestsTabFilter } from '@/lib/help-data'
+import {
+  helpRequestsKpiGrid,
+  helpRequestsSearchField,
+  helpRequestsTabsToolbar,
+  profileBusinessHeaderCtaInline,
+  profileBusinessHeaderCtaStacked,
+} from '@/lib/layout-breakpoints'
 import { cn } from '@/lib/utils'
 
 const TABS: { id: RequestsTabFilter; label: string }[] = [
@@ -124,7 +131,7 @@ export function HelpRequestsView() {
       : 'When you contact support, your tickets will show up here so you can track replies.'
 
   return (
-    <div className="w-full px-4 pb-10 pt-2 sm:px-6">
+    <div className="w-full pb-10 pt-2">
       <HelpBreadcrumbs
         items={[
           { label: 'Help & Support', href: '/help' },
@@ -148,7 +155,11 @@ export function HelpRequestsView() {
             </p>
           </div>
         </div>
-        <Button variant="brand" className="shrink-0 rounded-full" asChild>
+        <Button
+          variant="brand"
+          className={cn('h-10 shrink-0 rounded-full px-4', profileBusinessHeaderCtaInline)}
+          asChild
+        >
           <Link href="/help/contact">
             <Plus className="size-4" />
             New Request
@@ -156,7 +167,16 @@ export function HelpRequestsView() {
         </Button>
       </div>
 
-      <ul className="mt-6 grid gap-3 sm:grid-cols-3">
+      <div className={profileBusinessHeaderCtaStacked}>
+        <Button variant="brand" className="h-11 w-full rounded-full" asChild>
+          <Link href="/help/contact">
+            <Plus className="size-4" />
+            New Request
+          </Link>
+        </Button>
+      </div>
+
+      <ul className={cn('mt-6', helpRequestsKpiGrid)}>
         {countsLoading ? (
           <HelpRequestsKpiSkeleton />
         ) : (
@@ -183,7 +203,7 @@ export function HelpRequestsView() {
         )}
       </ul>
 
-      <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className={cn('mt-8', helpRequestsTabsToolbar)}>
         <div
           role="tablist"
           className="flex gap-6 border-b border-neutral-border"
@@ -212,7 +232,7 @@ export function HelpRequestsView() {
             )
           })}
         </div>
-        <div className="relative w-full sm:max-w-xs">
+        <div className={helpRequestsSearchField}>
           <Search className="absolute left-3 top-1/2 size-4 -translate-y-1/2 text-neutral-placeholder" />
           <input
             value={query}

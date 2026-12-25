@@ -15,7 +15,7 @@ export const FollowingFeed = React.memo(function FollowingFeed({
   return (
     <div>
       <CreatePostBox onOpenComposer={onOpenComposer} />
-      <div className="flex flex-col gap-4 px-4 pb-4 sm:px-5">
+      <div className="flex flex-col gap-4 pb-4 max-[520px]:px-0 min-[521px]:px-4 sm:px-5">
         <HomeFeedList tab="following" />
       </div>
     </div>

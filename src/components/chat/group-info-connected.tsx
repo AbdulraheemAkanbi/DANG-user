@@ -40,6 +40,11 @@ import { decodeChannelKey, type ChatChannelRef } from '@/lib/chat/channel-route'
 import { chatCallPath } from '@/lib/chat/channel-route'
 import { loadChannelMediaSummary } from '@/lib/chat/channel-media-summary'
 import { hashColor, initialsFromName } from '@/lib/chat-display-utils'
+import {
+  chatInfoPageAside,
+  chatInfoPageGrid,
+  chatInfoPageMain,
+} from '@/lib/layout-breakpoints'
 import { cn } from '@/lib/utils'
 
 type MemberRow = {
@@ -200,11 +205,11 @@ function GroupInfoConnectedInner({ channelKey }: { channelKey: string }) {
   const threadHref = `/circles/${channelKey}`
 
   return (
-    <div className="min-h-full bg-neutral-background px-4 pb-16 pt-4 lg:px-8">
+    <div className="min-h-full bg-neutral-background px-4 pb-16 pt-4 min-[1001px]:px-8">
       <GroupInfoHeader channelKey={channelKey} name={name} />
 
-      <div className="mx-auto mt-6 grid max-w-6xl gap-6 lg:grid-cols-[minmax(0,1fr)_min(100%,320px)]">
-        <div className="min-w-0 order-1">
+      <div className={chatInfoPageGrid}>
+        <div className={chatInfoPageMain}>
           <GroupHero
             name={name}
             description={description}
@@ -258,7 +263,7 @@ function GroupInfoConnectedInner({ channelKey }: { channelKey: string }) {
           <SettingsSection className="mt-6" />
         </div>
 
-        <aside className="min-w-0 order-2 lg:order-none">
+        <aside className={chatInfoPageAside}>
           <MembersPanel
             count={memberCount}
             filter={memberFilter}

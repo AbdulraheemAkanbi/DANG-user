@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 /** Horizontal padding for Dang Hub — matches home feed column inset. */
-export const HUB_COLUMN_PADDING = "px-4 sm:px-5";
+export const HUB_COLUMN_PADDING = "max-[520px]:px-0 min-[521px]:px-4 sm:px-5";
 
 /** Shared vertical rhythm between hub blocks. */
 export const HUB_STACK = "space-y-4";

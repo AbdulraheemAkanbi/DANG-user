@@ -50,7 +50,7 @@ type ProfileTabFeedProps = {
 
 export function ProfileFeedSection({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex flex-col gap-3 py-4 sm:py-5">{children}</div>
+    <div className="flex flex-col gap-2 pb-3 pt-0">{children}</div>
   );
 }
 

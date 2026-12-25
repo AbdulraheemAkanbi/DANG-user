@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { useAuthSession } from "@/app/signin/request";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import type { SpaceMember } from "@/lib/spaces-data";
@@ -16,6 +17,9 @@ export const SpaceMemberRow = React.memo(function SpaceMemberRow({
   member,
   className,
 }: SpaceMemberRowProps) {
+  const { data: session } = useAuthSession();
+  const isSelf = Boolean(session?.id && member.id === session.id);
+
   return (
     <div className={cn("flex items-start gap-3 py-3", className)}>
       <Avatar
@@ -37,13 +41,19 @@ export const SpaceMemberRow = React.memo(function SpaceMemberRow({
           </p>
         ) : null}
       </div>
-      <Button
-        variant="default"
-        size="sm"
-        className="h-8 shrink-0 rounded-full px-4 text-xs"
-      >
-        Follow
-      </Button>
+      {isSelf ? (
+        <span className="shrink-0 px-2 text-xs font-semibold text-neutral-placeholder">
+          You
+        </span>
+      ) : (
+        <Button
+          variant="default"
+          size="sm"
+          className="h-8 shrink-0 rounded-full px-4 text-xs"
+        >
+          Follow
+        </Button>
+      )}
     </div>
   );
 });

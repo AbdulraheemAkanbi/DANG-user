@@ -2,11 +2,8 @@
 
 import * as React from "react";
 
+import { AppAsideFeedBlocks } from "@/components/app/app-aside-feed-blocks";
 import { AsideSearch } from "@/components/app/aside-search";
-import { AsideSistersNearYou } from "@/components/app/aside-sisters-near-you";
-import { AsideStreak } from "@/components/app/aside-streak";
-import { AsideTrending } from "@/components/app/aside-trending";
-import { AsideUpcomingEvent } from "@/components/app/aside-upcoming-event";
 import { cn } from "@/lib/utils";
 
 export const AppAside = React.memo(function AppAside({
@@ -19,18 +16,15 @@ export const AppAside = React.memo(function AppAside({
   return (
     <aside
       className={cn(
-        "hidden h-full w-[372px] shrink-0 flex-col gap-4 overflow-y-auto bg-neutral-background py-4 xl:flex",
+        "flex h-fit w-full shrink-0 flex-col gap-4 bg-neutral-background py-4",
         shellGutter
-          ? "rounded-[20px]"
-          : "border-l border-neutral-border",
+          ? "min-[1001px]:rounded-[20px]"
+          : "min-[1001px]:border-l min-[1001px]:border-neutral-border",
         className
       )}
     >
       <AsideSearch />
-      <AsideStreak />
-      <AsideTrending />
-      <AsideSistersNearYou />
-      <AsideUpcomingEvent />
+      <AppAsideFeedBlocks />
     </aside>
   );
 });

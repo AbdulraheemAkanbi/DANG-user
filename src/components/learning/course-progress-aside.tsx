@@ -23,22 +23,79 @@ type CourseProgressAsideProps = {
   modules: CourseModule[];
   variant: CourseAsideVariant;
   className?: string;
+  /** Hide CTA when the mobile floating bar shows the same action */
+  hidePrimaryAction?: boolean;
 };
+
+export function CoursePrimaryAction({
+  course,
+  modules,
+  variant,
+  className,
+}: {
+  course: CourseDetail;
+  modules: CourseModule[];
+  variant: CourseAsideVariant;
+  className?: string;
+}) {
+  const { openEnroll, openComplete } = useLearningUi();
+  const continueLessonId = firstLessonId(modules);
+
+  if (variant === "overview") {
+    return (
+      <Button
+        type="button"
+        variant="brand"
+        className={cn("h-11 w-full rounded-full font-bold", className)}
+        onClick={openEnroll}
+      >
+        Enroll into course
+      </Button>
+    );
+  }
+
+  if (variant === "progress" && continueLessonId) {
+    return (
+      <Button
+        variant="brand"
+        className={cn("h-11 w-full rounded-full font-bold", className)}
+        asChild
+      >
+        <Link href={lessonPath(course.id, continueLessonId)}>
+          Continue Learning
+        </Link>
+      </Button>
+    );
+  }
+
+  if (variant === "complete") {
+    return (
+      <Button
+        type="button"
+        variant="brand"
+        className={cn("h-11 w-full rounded-full font-bold", className)}
+        onClick={openComplete}
+      >
+        View Certificate
+      </Button>
+    );
+  }
+
+  return null;
+}
 
 export function CourseProgressAside({
   course,
   modules,
   variant,
   className,
+  hidePrimaryAction = false,
 }: CourseProgressAsideProps) {
-  const { openEnroll, openComplete } = useLearningUi();
   const progress = course.progress ?? 0;
   const completedLessons =
     variant === "complete"
       ? course.lessonCount
       : Math.round((progress / 100) * course.lessonCount);
-
-  const continueLessonId = firstLessonId(modules);
 
   return (
     <section
@@ -73,14 +130,14 @@ export function CourseProgressAside({
           ) : (
             <p className="mt-5 text-lg font-bold text-neutral-black">Free</p>
           )}
-          <Button
-            type="button"
-            variant="brand"
-            className="mt-4 h-11 w-full rounded-full font-bold"
-            onClick={openEnroll}
-          >
-            Enroll into course
-          </Button>
+          {!hidePrimaryAction ? (
+            <CoursePrimaryAction
+              course={course}
+              modules={modules}
+              variant={variant}
+              className="mt-4"
+            />
+          ) : null}
         </>
       ) : null}
 
@@ -101,16 +158,13 @@ export function CourseProgressAside({
           <p className="mt-1 text-right text-xs font-medium text-neutral-placeholder">
             {progress}%
           </p>
-          {continueLessonId ? (
-            <Button
-              variant="brand"
-              className="mt-4 h-11 w-full rounded-full font-bold"
-              asChild
-            >
-              <Link href={lessonPath(course.id, continueLessonId)}>
-                Continue Learning
-              </Link>
-            </Button>
+          {!hidePrimaryAction ? (
+            <CoursePrimaryAction
+              course={course}
+              modules={modules}
+              variant={variant}
+              className="mt-4"
+            />
           ) : null}
         </>
       ) : null}
@@ -130,14 +184,14 @@ export function CourseProgressAside({
           <p className="mt-1 text-right text-xs font-medium text-neutral-placeholder">
             100%
           </p>
-          <Button
-            type="button"
-            variant="brand"
-            className="mt-4 h-11 w-full rounded-full font-bold"
-            onClick={openComplete}
-          >
-            View Certificate
-          </Button>
+          {!hidePrimaryAction ? (
+            <CoursePrimaryAction
+              course={course}
+              modules={modules}
+              variant={variant}
+              className="mt-4"
+            />
+          ) : null}
         </>
       ) : null}
     </section>

@@ -31,7 +31,7 @@ function ProfileAsideForMember({ handleSlug }: { handleSlug: string }) {
 
   if (resolving || loading) {
     return (
-      <aside className="hidden h-full w-[372px] shrink-0 flex-col gap-4 overflow-y-auto rounded-[20px] bg-neutral-background py-4 xl:flex">
+      <aside className="flex w-full flex-col gap-4 rounded-[20px] bg-neutral-background py-4">
         <AsideSearchPeople />
         <div className="mx-4 h-40 animate-pulse rounded-2xl bg-neutral-surface" />
       </aside>
@@ -40,7 +40,7 @@ function ProfileAsideForMember({ handleSlug }: { handleSlug: string }) {
 
   if (!hit || !profile) {
     return (
-      <aside className="hidden h-full w-[372px] shrink-0 flex-col gap-4 overflow-y-auto rounded-[20px] bg-neutral-background py-4 xl:flex">
+      <aside className="flex w-full flex-col gap-4 rounded-[20px] bg-neutral-background py-4">
         <AsideSearchPeople />
       </aside>
     );
@@ -70,7 +70,7 @@ export const ProfileLayoutAside = React.memo(function ProfileLayoutAside({
     && !isProfileSelfHubPath(pathname)
   ) {
     return (
-      <aside className="hidden h-full w-[372px] shrink-0 flex-col gap-4 overflow-y-auto rounded-[20px] bg-neutral-background py-4 xl:flex">
+      <aside className="flex w-full flex-col gap-4 rounded-[20px] bg-neutral-background py-4">
         <AsideSearchPeople />
         <ProfileBusinessCardAsidePanel />
       </aside>

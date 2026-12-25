@@ -18,7 +18,7 @@ export function HelpAsideConnected() {
 
   if (isContact) {
     return (
-      <aside className="hidden h-full w-[372px] shrink-0 flex-col overflow-y-auto py-4 xl:flex">
+      <aside className="flex w-full min-w-0 max-w-full flex-col py-0 min-[801px]:w-[340px] min-[801px]:max-w-[340px] min-[801px]:pt-1">
         <HelpContactAside />
       </aside>
     )
@@ -26,7 +26,7 @@ export function HelpAsideConnected() {
 
   if (activeCategoryId) {
     return (
-      <aside className="hidden h-full w-[372px] shrink-0 flex-col overflow-y-auto py-4 xl:flex">
+      <aside className="flex w-full flex-col py-4">
         <HelpTopicsAside activeCategoryId={activeCategoryId} />
         <HelpMyRequestsCard />
       </aside>

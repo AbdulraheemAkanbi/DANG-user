@@ -43,7 +43,7 @@ export function ChallengesAsideConnected() {
   ).slice(0, 3);
 
   return (
-    <aside className="hidden h-full w-[372px] shrink-0 flex-col gap-4 overflow-y-auto py-4 xl:flex">
+    <aside className="flex w-full flex-col gap-4 py-4">
       <ChallengesAside
         stats={stats}
         tab={tab}

@@ -35,43 +35,50 @@ export function SistersSuggestionsView() {
         }
       />
 
-      <div className="mt-6 space-y-3">
+      <ul className="mt-6 flex w-full flex-col gap-2" role="list">
         {recommendationsQuery.isPending ? (
           [0, 1, 2, 3, 4].map((i) => (
-            <div
-              key={i}
-              className="h-28 animate-pulse rounded-2xl bg-neutral-surface"
-            />
+            <li key={i} className="list-none">
+              <div className="h-[4.5rem] w-full animate-pulse rounded-2xl bg-neutral-surface sm:h-24" />
+            </li>
           ))
         ) : recommendationsQuery.isError ? (
-          <SistersSectionError
-            error={recommendationsQuery.error}
-            title="Could not load suggestions"
-            compact={false}
-          />
+          <li className="list-none">
+            <SistersSectionError
+              error={recommendationsQuery.error}
+              title="Could not load suggestions"
+              compact={false}
+            />
+          </li>
         ) : list.length === 0 ? (
-          <SistersEmptySuggestions interest={interest} />
+          <li className="list-none">
+            <SistersEmptySuggestions interest={interest} />
+          </li>
         ) : (
           <>
             {list.map((sister) => (
-              <SisterListRowConnected key={sister.id} sister={sister} />
+              <li key={sister.id} className="list-none">
+                <SisterListRowConnected sister={sister} compact />
+              </li>
             ))}
 
             {recommendationsQuery.hasNextPage ? (
-              <Button
-                variant="outline"
-                className="mt-4 w-full rounded-full"
-                disabled={recommendationsQuery.isFetchingNextPage}
-                onClick={() => recommendationsQuery.fetchNextPage()}
-              >
-                {recommendationsQuery.isFetchingNextPage
-                  ? "Loading…"
-                  : "Load more"}
-              </Button>
+              <li className="list-none">
+                <Button
+                  variant="outline"
+                  className="mt-1 w-full rounded-full"
+                  disabled={recommendationsQuery.isFetchingNextPage}
+                  onClick={() => recommendationsQuery.fetchNextPage()}
+                >
+                  {recommendationsQuery.isFetchingNextPage
+                    ? "Loading…"
+                    : "Load more"}
+                </Button>
+              </li>
             ) : null}
           </>
         )}
-      </div>
+      </ul>
     </div>
   );
 }

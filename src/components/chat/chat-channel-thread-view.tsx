@@ -1,9 +1,7 @@
 'use client'
 
 import * as React from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft } from 'lucide-react'
 import type { Channel } from 'stream-chat'
 
 import {
@@ -352,17 +350,11 @@ export function ChatChannelThreadView({
 
   return (
     <>
-      <Link
-        href={inboxHref}
-        className="flex items-center gap-2 border-b border-neutral-border px-4 py-2.5 text-sm font-semibold text-neutral-dark md:hidden"
-      >
-        <ArrowLeft className="size-4" />
-        Messages
-      </Link>
       {personalThread ? (
         <ChatPersonalHeader
           thread={personalThread}
           infoHref={chatInfoPath(channelRef)}
+          inboxBackHref={inboxHref}
           onAudioCall={() => beginCall('audio')}
           onVideoCall={() => beginCall('video')}
           menu={headerMenu}
@@ -371,6 +363,7 @@ export function ChatChannelThreadView({
       {groupThread ? (
         <ChatGroupHeader
           thread={groupThread}
+          inboxBackHref={inboxHref}
           onAudioCall={() => beginCall('audio')}
           onVideoCall={() => beginCall('video')}
           menu={headerMenu}

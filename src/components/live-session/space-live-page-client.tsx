@@ -29,9 +29,11 @@ export function SpaceLivePageClient({
   const joinMutation = useSpaceMeetingJoinMutation(spaceId);
   const endMutation = useEndSpaceLiveRoomMutation(spaceId, meetingEventId);
 
+  const joinMutationRef = React.useRef(joinMutation);
+  joinMutationRef.current = joinMutation;
   const fetchJoinCredentials = React.useCallback(
-    () => joinMutation.mutateAsync(meetingEventId),
-    [joinMutation, meetingEventId],
+    () => joinMutationRef.current.mutateAsync(meetingEventId),
+    [meetingEventId],
   );
 
   const onHostEndRoom = React.useCallback(

@@ -15,6 +15,11 @@ import { useAuthSession } from "@/app/signin/request";
 import { MarketingThumbnail } from "@/components/ui/marketing-thumbnail";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import {
+  CountrySelect,
+  countryIsoFromStored,
+} from "@/components/ui/country-select";
+import { getCountryByIso } from "@/lib/countries";
 import { getApiErrorMessage, handleApiError } from "@/lib/api-error";
 import { apiHandle } from "@/lib/users/handle";
 import { sessionMemberDisplay } from "@/lib/users/session-display";
@@ -50,7 +55,7 @@ export function ProfileEditView() {
   const [bio, setBio] = React.useState("");
   const [jobTitle, setJobTitle] = React.useState("");
   const [city, setCity] = React.useState("");
-  const [country, setCountry] = React.useState("");
+  const [countryIso, setCountryIso] = React.useState("");
   const [industry, setIndustry] = React.useState("");
   const [businessStage, setBusinessStage] = React.useState("");
   const [runsBusiness, setRunsBusiness] = React.useState(false);
@@ -80,7 +85,7 @@ export function ProfileEditView() {
     setBio(profile?.bio ?? "");
     setJobTitle(profile?.jobTitle ?? "");
     setCity(profile?.city ?? "");
-    setCountry(profile?.country ?? "");
+    setCountryIso(countryIsoFromStored(profile?.country) || "");
     setIndustry(profile?.industry ?? "");
     setBusinessStage(profile?.businessStage ?? "");
     setRunsBusiness(profile?.runsBusiness ?? false);
@@ -158,13 +163,17 @@ export function ProfileEditView() {
       return;
     }
 
+    const countryName = countryIso
+      ? getCountryByIso(countryIso).name
+      : "";
+
     try {
       await updateProfile.mutateAsync({
         displayName: name,
         bio: bio.trim(),
         jobTitle: jobTitle.trim() || undefined,
         city: city.trim() || undefined,
-        country: country.trim() || undefined,
+        country: countryName.trim() || undefined,
         industry: industry.trim() || undefined,
         businessStage: businessStage.trim() || undefined,
         runsBusiness,
@@ -324,15 +333,15 @@ export function ProfileEditView() {
                   className={fieldClass}
                 />
               </label>
-              <label className="block text-sm font-semibold">
+              <div className="block text-sm font-semibold">
                 Country
-                <input
-                  value={country}
-                  onChange={(e) => setCountry(e.target.value)}
-                  placeholder="Nigeria"
-                  className={fieldClass}
-                />
-              </label>
+                <div className="mt-2">
+                  <CountrySelect
+                    value={countryIso}
+                    onChange={(country) => setCountryIso(country.iso)}
+                  />
+                </div>
+              </div>
             </div>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block text-sm font-semibold">

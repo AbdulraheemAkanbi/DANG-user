@@ -16,6 +16,8 @@ export default function CirclesInboxPage() {
 
   React.useEffect(() => {
     if (loading || !first?.id || openedFirst.current) return
+    const wide = window.matchMedia('(min-width: 801px)').matches
+    if (!wide) return
     openedFirst.current = true
     router.replace(circleThreadPath({ type: first.type, id: first.id }))
   }, [first, loading, router])

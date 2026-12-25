@@ -17,7 +17,7 @@ export const ForYouFeed = React.memo(function ForYouFeed({
     <div>
       <CreatePostBox onOpenComposer={onOpenComposer} />
 
-      <div className="px-4 pb-4 sm:px-5">
+      <div className="pb-4 max-[520px]:px-0 min-[521px]:px-4 sm:px-5">
         <article className="dang-surface mb-4 overflow-hidden bg-neutral-white">
           <div className="relative flex min-h-[140px] items-end overflow-hidden p-5 text-white sm:min-h-[160px]">
             <MarketingThumbnail
@@ -41,7 +41,7 @@ export const ForYouFeed = React.memo(function ForYouFeed({
         </article>
       </div>
 
-      <div className="flex flex-col gap-4 px-4 pb-4 sm:px-5">
+      <div className="flex flex-col gap-4 pb-4 max-[520px]:px-0 min-[521px]:px-4 sm:px-5">
         <HomeFeedList tab="for_you" />
       </div>
     </div>

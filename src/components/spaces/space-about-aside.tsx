@@ -15,6 +15,9 @@ type SpaceAboutAsideProps = {
   locked?: boolean;
   /** Fetch member list (off for non-members on space detail). */
   membersEnabled?: boolean;
+  /** In main column (About tab) vs right rail. */
+  variant?: "rail" | "main";
+  className?: string;
 };
 
 export const SpaceAboutAside = React.memo(function SpaceAboutAside({
@@ -22,6 +25,8 @@ export const SpaceAboutAside = React.memo(function SpaceAboutAside({
   spaceId,
   locked = false,
   membersEnabled = true,
+  variant = "rail",
+  className,
 }: SpaceAboutAsideProps) {
   const membersQuery = useSpaceMembersInfiniteQuery(
     membersEnabled ? spaceId : null,
@@ -44,8 +49,17 @@ export const SpaceAboutAside = React.memo(function SpaceAboutAside({
     [members],
   );
 
+  const Root = variant === "main" ? "div" : "aside";
+
   return (
-    <aside className="hidden h-full w-[372px] shrink-0 flex-col gap-4 overflow-y-auto rounded-[20px] bg-neutral-background py-4 xl:flex">
+    <Root
+      className={cn(
+        "flex w-full flex-col gap-4 bg-neutral-background",
+        variant === "rail" && "rounded-[20px] py-4",
+        variant === "main" && "py-0",
+        className,
+      )}
+    >
       <section className="dang-surface w-full bg-neutral-white p-4">
         <h2 className="text-sm font-bold text-neutral-black">
           About this space
@@ -90,7 +104,7 @@ export const SpaceAboutAside = React.memo(function SpaceAboutAside({
           onLoadMore={() => membersQuery.fetchNextPage()}
         />
       </div>
-    </aside>
+    </Root>
   );
 });
 

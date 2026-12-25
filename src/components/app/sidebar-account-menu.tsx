@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   CreditCard,
   Headphones,
@@ -17,6 +18,7 @@ import {
 import { Avatar } from "@/components/ui/avatar";
 import {
   Popover,
+  PopoverClose,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
@@ -40,6 +42,27 @@ const MENU_SECTIONS = [
   ],
 ] as const;
 
+const MENU_LINK_HREF: Partial<Record<(typeof MENU_SECTIONS)[number][number]["label"], string>> = {
+  Profile: "/profile",
+  "My business card": "/profile/business-card",
+  History: "/history",
+  "Help & support": "/help",
+  "Settings and privacy": "/settings",
+};
+
+export function useAccountMenuPopover() {
+  const [open, setOpen] = React.useState(false);
+  const pathname = usePathname();
+
+  React.useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  const close = React.useCallback(() => setOpen(false), []);
+
+  return { open, onOpenChange: setOpen, close };
+}
+
 type SidebarAccountMenuProps = {
   compact?: boolean;
 };
@@ -49,9 +72,10 @@ export const SidebarAccountMenu = React.memo(function SidebarAccountMenu({
 }: SidebarAccountMenuProps) {
   const { data: user, isPending } = useAuthSession();
   const display = sessionMemberDisplay(user);
+  const menu = useAccountMenuPopover();
 
   return (
-    <Popover>
+    <Popover open={menu.open} onOpenChange={menu.onOpenChange}>
       {compact ? (
         <PopoverTrigger asChild>
           <button
@@ -107,13 +131,16 @@ export const SidebarAccountMenu = React.memo(function SidebarAccountMenu({
           "shadow-[0_8px_30px_rgba(26,26,26,0.12)]"
         )}
       >
-        <AccountMenuList />
+        <AccountMenuList onNavigate={menu.close} />
       </PopoverContent>
     </Popover>
   );
 });
 
-export function AccountMenuList() {
+const menuRowClass =
+  "flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-neutral-black transition-colors hover:bg-neutral-surface";
+
+export function AccountMenuList({ onNavigate }: { onNavigate?: () => void }) {
   const logout = useLogoutMutation();
 
   return (
@@ -124,67 +151,28 @@ export function AccountMenuList() {
             <div className="mx-2 my-1.5 h-px bg-neutral-border" />
           ) : null}
           <ul className="flex flex-col">
-            {section.map(({ label, icon: Icon }) => (
+            {section.map(({ label, icon: Icon }) => {
+              const href = MENU_LINK_HREF[label];
+              return (
               <li key={label}>
-                {label === "Profile" ? (
-                  <Link
-                    href="/profile"
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-neutral-black transition-colors hover:bg-neutral-surface"
-                  >
-                    <Icon
-                      className="size-[18px] shrink-0 text-neutral-dark"
-                      strokeWidth={1.75}
-                    />
-                    {label}
-                  </Link>
-                ) : label === "History" ? (
-                  <Link
-                    href="/history"
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-neutral-black transition-colors hover:bg-neutral-surface"
-                  >
-                    <Icon
-                      className="size-[18px] shrink-0 text-neutral-dark"
-                      strokeWidth={1.75}
-                    />
-                    {label}
-                  </Link>
-                ) : label === "Help & support" ? (
-                  <Link
-                    href="/help"
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-neutral-black transition-colors hover:bg-neutral-surface"
-                  >
-                    <Icon
-                      className="size-[18px] shrink-0 text-neutral-dark"
-                      strokeWidth={1.75}
-                    />
-                    {label}
-                  </Link>
-                ) : label === "My business card" ? (
-                  <Link
-                    href="/profile/business-card"
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-neutral-black transition-colors hover:bg-neutral-surface"
-                  >
-                    <Icon
-                      className="size-[18px] shrink-0 text-neutral-dark"
-                      strokeWidth={1.75}
-                    />
-                    {label}
-                  </Link>
-                ) : label === "Settings and privacy" ? (
-                  <Link
-                    href="/settings"
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-neutral-black transition-colors hover:bg-neutral-surface"
-                  >
-                    <Icon
-                      className="size-[18px] shrink-0 text-neutral-dark"
-                      strokeWidth={1.75}
-                    />
-                    {label}
-                  </Link>
+                {href ? (
+                  <PopoverClose asChild>
+                    <Link
+                      href={href}
+                      className={menuRowClass}
+                      onClick={() => onNavigate?.()}
+                    >
+                      <Icon
+                        className="size-[18px] shrink-0 text-neutral-dark"
+                        strokeWidth={1.75}
+                      />
+                      {label}
+                    </Link>
+                  </PopoverClose>
                 ) : (
                   <button
                     type="button"
-                    className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-neutral-black transition-colors hover:bg-neutral-surface"
+                    className={menuRowClass}
                   >
                     <Icon
                       className="size-[18px] shrink-0 text-neutral-dark"
@@ -194,7 +182,8 @@ export function AccountMenuList() {
                   </button>
                 )}
               </li>
-            ))}
+            );
+            })}
           </ul>
         </React.Fragment>
       ))}
@@ -204,7 +193,10 @@ export function AccountMenuList() {
       <button
         type="button"
         disabled={logout.isPending}
-        onClick={() => logout.mutate(false)}
+        onClick={() => {
+          onNavigate?.();
+          logout.mutate(false);
+        }}
         className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-medium text-secondary-500 transition-colors hover:bg-secondary-50 disabled:opacity-60"
       >
         <LogOut className="size-[18px] shrink-0" strokeWidth={1.75} />

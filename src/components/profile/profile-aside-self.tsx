@@ -29,7 +29,7 @@ export const ProfileAsideSelf = React.memo(function ProfileAsideSelf() {
   const items = completenessQuery.data?.items ?? [];
 
   return (
-    <aside className="hidden h-full w-[372px] shrink-0 flex-col gap-4 overflow-y-auto rounded-[20px] bg-neutral-background py-4 xl:flex">
+    <aside className="flex w-full flex-col gap-4 rounded-[20px] bg-neutral-background py-4">
       <Link
         href="/journey"
         className="dang-surface flex items-center gap-3 bg-neutral-white p-4 transition-colors hover:bg-neutral-surface"

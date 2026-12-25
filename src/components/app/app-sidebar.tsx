@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import {
   BookOpen,
   Calendar,
-  Compass,
   Home,
   LayoutGrid,
   MapPin,
@@ -21,10 +20,16 @@ import {
 import { useChallengesNavBadge } from "@/components/challenges/use-challenges-nav-badge";
 import { useChatNavUnread } from "@/components/chat/use-chat-nav-unread";
 import { SidebarAccountMenu } from "@/components/app/sidebar-account-menu";
-import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
-import { CURRENT_USER } from "@/lib/dummy-data";
+import { postsSearchPath } from "@/lib/posts/search-routes";
+import { mobileOnlyBlock, mobileOnlyFlex } from "@/lib/layout-breakpoints";
 import { cn } from "@/lib/utils";
+
+const SEARCH_NAV = {
+  href: postsSearchPath(),
+  label: "Search",
+  icon: Search,
+} as const;
 
 const NAV = [
   { href: "/home", label: "Home", icon: Home },
@@ -55,6 +60,11 @@ export const AppSidebar = React.memo(function AppSidebar({
   const pathname = usePathname();
   const chatUnread = useChatNavUnread();
   const challengesPending = useChallengesNavBadge();
+
+  const navItems = React.useMemo(() => {
+    if (!compact) return NAV;
+    return [NAV[0], SEARCH_NAV, ...NAV.slice(1)] as const;
+  }, [compact]);
 
   return (
     <aside
@@ -87,7 +97,7 @@ export const AppSidebar = React.memo(function AppSidebar({
       </Link>
 
       <nav className="flex flex-1 flex-col gap-0.5 overflow-y-auto">
-        {NAV.map((item) => {
+        {navItems.map((item) => {
           const { href, label, icon: Icon } = item;
           let badge: number | undefined;
           if (href === "/chat") {
@@ -96,10 +106,11 @@ export const AppSidebar = React.memo(function AppSidebar({
             badge = challengesPending > 0 ? challengesPending : undefined;
           }
           const active =
-            href === "/home"
+            href === postsSearchPath()
+              ? pathname === "/community"
+                || pathname.startsWith("/community/")
+              : href === "/home"
               ? pathname.startsWith("/home") ||
-                pathname === "/community" ||
-                pathname.startsWith("/community/") ||
                 (pathname.startsWith("/posts") &&
                   !pathname.startsWith("/spaces"))
                 : href === "/spaces"
@@ -178,88 +189,76 @@ export const AppSidebar = React.memo(function AppSidebar({
   );
 });
 
-export const MobileTopBar = React.memo(function MobileTopBar({
-  onSearch,
-}: {
-  onSearch?: () => void;
-}) {
+export const MobileTopBar = React.memo(function MobileTopBar() {
+  const pathname = usePathname();
+  const isHome = pathname === "/home" || pathname.startsWith("/home/");
+
+  if (isHome) return null;
+
   return (
-    <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-neutral-border bg-neutral-white/95 px-4 backdrop-blur lg:hidden">
+    <header
+      className={cn(
+        "sticky top-0 z-30 h-14 items-center justify-between border-b border-neutral-border bg-neutral-white/95 px-4 backdrop-blur",
+        mobileOnlyFlex,
+      )}
+    >
       <Link href="/home" className="flex items-center gap-2">
         <span className="text-lg font-bold text-neutral-black">Dang!</span>
       </Link>
-      <button
-        type="button"
-        onClick={onSearch}
+      <Link
+        href={postsSearchPath()}
         className="inline-flex size-9 items-center justify-center rounded-full text-neutral-dark hover:bg-neutral-surface"
         aria-label="Search"
       >
         <Search className="size-5" />
-      </button>
+      </Link>
     </header>
   );
 });
 
-export const MobileBottomNav = React.memo(function MobileBottomNav({
-  onCreatePost,
-}: {
-  onCreatePost?: () => void;
-}) {
+export const MobileBottomNav = React.memo(function MobileBottomNav() {
   const pathname = usePathname();
+
   const items = [
     { href: "/home", label: "Home", icon: Home },
-    { href: "#spaces", label: "Spaces", icon: Compass },
-    { href: "#post", label: "Post", icon: null },
-    { href: "#chat", label: "Chat", icon: MessageCircle },
-    { href: "#profile", label: "You", icon: null },
+    { href: postsSearchPath(), label: "Search", icon: Search },
+    { href: "/spaces", label: "Spaces", icon: LayoutGrid },
+    { href: "/events", label: "Events", icon: Calendar },
+    { href: "/chat", label: "Chat", icon: MessageCircle },
   ] as const;
 
+  const isActive = (href: string) => {
+    if (href === postsSearchPath()) {
+      return pathname === "/community" || pathname.startsWith("/community/");
+    }
+    if (href === "/home") {
+      return (
+        pathname === "/home" ||
+        pathname.startsWith("/home/") ||
+        pathname.startsWith("/posts/")
+      );
+    }
+    return pathname === href || pathname.startsWith(`${href}/`);
+  };
+
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-neutral-border bg-neutral-white/95 backdrop-blur lg:hidden">
-      <ul className="mx-auto flex h-16 max-w-lg items-center justify-around px-2">
+    <nav
+      className={cn(
+        "fixed bottom-2.5 left-5 right-5 z-30 rounded-[24px] border border-neutral-border bg-neutral-white/95 shadow-sm backdrop-blur",
+        mobileOnlyBlock,
+      )}
+    >
+      <ul className="flex h-14 items-center justify-between px-3">
         {items.map((item) => {
-          if (item.href === "#post") {
-            return (
-              <li key={item.label}>
-                <button
-                  type="button"
-                  onClick={onCreatePost}
-                  className="flex size-11 -translate-y-2 items-center justify-center rounded-full bg-primary-500 text-white shadow-md"
-                  aria-label="Create post"
-                >
-                  <span className="text-xl leading-none">+</span>
-                </button>
-              </li>
-            );
-          }
-          if (item.href === "#profile") {
-            return (
-              <li key={item.label}>
-                <button
-                  type="button"
-                  className="flex flex-col items-center gap-0.5 text-neutral-placeholder"
-                  aria-label="Profile"
-                >
-                  <Avatar
-                    initials={CURRENT_USER.initials}
-                    color={CURRENT_USER.color}
-                    size="sm"
-                    className="size-6 text-[10px]"
-                  />
-                  <span className="text-[10px]">You</span>
-                </button>
-              </li>
-            );
-          }
-          const Icon = item.icon!;
-          const active = item.href === "/home" && pathname.startsWith("/home");
+          const Icon = item.icon;
+          const active = isActive(item.href);
           return (
-            <li key={item.label}>
+            <li key={item.href}>
               <Link
-                href={item.href.startsWith("#") ? "/home" : item.href}
+                href={item.href}
                 className={cn(
-                  "flex flex-col items-center gap-0.5 text-[10px]",
-                  active ? "text-primary-600" : "text-neutral-placeholder"
+                  "flex flex-col items-center gap-0.5 text-[10px] font-medium",
+                  active ? "text-primary-600" : "text-neutral-placeholder",
                 )}
               >
                 <Icon className="size-5" strokeWidth={active ? 2.25 : 1.75} />
@@ -272,6 +271,28 @@ export const MobileBottomNav = React.memo(function MobileBottomNav({
     </nav>
   );
 });
+
+export const MobileFloatingPostButton = React.memo(
+  function MobileFloatingPostButton({
+    onCreatePost,
+  }: {
+    onCreatePost?: () => void;
+  }) {
+    return (
+      <button
+        type="button"
+        onClick={onCreatePost}
+        className={cn(
+          "fixed bottom-[4.75rem] right-5 z-40 size-12 items-center justify-center rounded-full bg-primary-500 text-2xl leading-none text-white shadow-lg",
+          mobileOnlyFlex,
+        )}
+        aria-label="Create post"
+      >
+        +
+      </button>
+    );
+  },
+);
 
 function sidebarNavBadgeLabel(value: number): string {
   if (value > 99) return "99+";

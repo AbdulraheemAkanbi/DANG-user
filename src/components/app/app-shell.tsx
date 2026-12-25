@@ -3,27 +3,41 @@
 import * as React from "react";
 
 import { AppAside } from "@/components/app/app-aside";
+import { AppAsideSlot } from "@/components/app/app-aside-slot";
 import { AppTopNavbar } from "@/components/app/app-top-navbar";
+import { MobileNavDrawer } from "@/components/app/mobile-nav-drawer";
+import { MobileNavProvider } from "@/components/app/mobile-nav-context";
 import {
   AppSidebar,
   MobileBottomNav,
+  MobileFloatingPostButton,
   MobileTopBar,
 } from "@/components/app/app-sidebar";
 import { CreatePostModal } from "@/components/feed/create-post-modal";
+import {
+  shellGutterClassic,
+  shellGutterClassicRow,
+  shellGutterOuterY,
+  shellGutterRowGap,
+  shellInsetX,
+  shellMainContentInsetX,
+  shellMainMobilePad,
+  shellRowGap,
+  shellSidebarCompact,
+  shellSidebarFull,
+  shellSidebarWrap,
+} from "@/lib/layout-breakpoints";
 import { cn } from "@/lib/utils";
 
 type AppShellProps = {
   children: React.ReactNode;
-  /** Hide right rail on denser pages like post details if needed */
   showAside?: boolean;
-  /** Global search + bell + profile (Spaces flow only) */
   showTopNavbar?: boolean;
-  /** Replace default home aside */
   aside?: React.ReactNode;
-  /** Figma-style gutters between sidebar, main, and rail */
   shellGutter?: boolean;
-  /** Immersive flows (e.g. lesson player) hide the global nav sidebar */
   showSidebar?: boolean;
+  /** Progressive px inset — off for in-page split layouts (e.g. spaces detail) */
+  shellEdgeInset?: boolean;
 };
 
 export function AppShell({
@@ -33,6 +47,7 @@ export function AppShell({
   aside,
   shellGutter = false,
   showSidebar = true,
+  shellEdgeInset = true,
 }: AppShellProps) {
   const [createOpen, setCreateOpen] = React.useState(false);
 
@@ -42,51 +57,77 @@ export function AppShell({
   }, []);
 
   return (
-    <div className="min-h-dvh bg-neutral-background text-neutral-black">
-      <div
-        className={cn(
-          "flex min-h-dvh w-full min-[1400px]:mx-auto min-[1400px]:max-w-[1440px]",
-          shellGutter && "gap-9 px-9 py-3"
-        )}
-      >
-        {showSidebar ? (
-          <div
-            className={cn(
-              "sticky top-0 hidden shrink-0 md:block",
-              shellGutter ? "h-[calc(100dvh-1.5rem)] self-start" : "h-dvh"
-            )}
-          >
-            <AppSidebar
-              onCreatePost={openCreate}
-              shellGutter={shellGutter}
-              className="hidden lg:flex"
-            />
-            <AppSidebar
-              compact
-              onCreatePost={openCreate}
-              shellGutter={shellGutter}
-              className="flex lg:hidden"
-            />
-          </div>
-        ) : null}
+    <MobileNavProvider>
+      <div className="min-h-dvh bg-neutral-background text-neutral-black">
+        <div
+          className={cn(
+            "flex min-h-dvh w-full min-[1400px]:mx-auto min-[1400px]:max-w-[1440px]",
+            shellEdgeInset
+              ? shellInsetX
+              : shellGutter && shellGutterClassic,
+            shellEdgeInset && shellGutter && shellGutterOuterY,
+          )}
+        >
+          {showSidebar ? (
+            <div
+              className={cn(
+                "sticky top-0 shrink-0",
+                shellSidebarWrap,
+                shellGutter
+                  ? "h-dvh self-start xl:h-[calc(100dvh-1.5rem)]"
+                  : "h-dvh",
+              )}
+            >
+              <AppSidebar
+                onCreatePost={openCreate}
+                shellGutter={shellGutter}
+                className={shellSidebarFull}
+              />
+              <AppSidebar
+                compact
+                onCreatePost={openCreate}
+                shellGutter={shellGutter}
+                className={shellSidebarCompact}
+              />
+            </div>
+          ) : null}
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          {showTopNavbar ? <AppTopNavbar flush={shellGutter} /> : null}
-          <MobileTopBar />
-          <div
-            className={cn(
-              "flex min-h-0 flex-1",
-              shellGutter && "gap-9"
-            )}
-          >
-            <main className="min-w-0 flex-1 pb-20 lg:pb-0">{children}</main>
-            {aside ?? (showAside ? <AppAside shellGutter={shellGutter} /> : null)}
+          <div className="flex min-w-0 flex-1 flex-col">
+            {showTopNavbar ? <AppTopNavbar flush={shellGutter} /> : null}
+            <MobileTopBar />
+            <div
+              className={cn(
+                "flex w-full min-h-0 flex-1 items-start",
+                shellEdgeInset
+                  ? shellGutter
+                    ? shellGutterRowGap
+                    : shellRowGap
+                  : shellGutter && shellGutterClassicRow,
+              )}
+            >
+              <main
+                className={cn(
+                  "min-w-0 flex-1",
+                  shellMainContentInsetX,
+                  shellMainMobilePad,
+                )}
+              >
+                {children}
+              </main>
+              {aside ?? (showAside ? <AppAside shellGutter={shellGutter} /> : null) ? (
+                <AppAsideSlot shellGutter={shellGutter}>
+                  {aside ?? <AppAside shellGutter={shellGutter} />}
+                </AppAsideSlot>
+              ) : null}
+            </div>
           </div>
         </div>
-      </div>
 
-      <MobileBottomNav onCreatePost={openCreate} />
-      <CreatePostModal open={createOpen} onOpenChange={onCreateOpenChange} />
-    </div>
+        <MobileBottomNav />
+        <MobileFloatingPostButton onCreatePost={openCreate} />
+        <MobileNavDrawer />
+        <CreatePostModal open={createOpen} onOpenChange={onCreateOpenChange} />
+      </div>
+    </MobileNavProvider>
   );
 }

@@ -1,10 +1,8 @@
 "use client";
 
 import * as React from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  ArrowLeft,
   Clock,
   ImageIcon,
   Newspaper,
@@ -25,6 +23,7 @@ import {
 import { FeedInfiniteScrollFooter } from "@/components/feed/feed-infinite-scroll-footer";
 import { PostCard } from "@/components/feed/post-card";
 import { useFeedInfiniteScroll } from "@/hooks/use-feed-infinite-scroll";
+import { InPageRightRail } from "@/components/app/in-page-right-rail";
 import { SpaceAboutAside } from "@/components/spaces/space-about-aside";
 import { SpaceCreatePostModal } from "@/components/spaces/space-create-post-modal";
 import { SpaceHero } from "@/components/spaces/space-hero";
@@ -48,8 +47,8 @@ import { spaceDetailPath } from "@/lib/spaces/normalize";
 import { isSpaceModerator, type SpaceDetail } from "@/lib/spaces-data";
 import { cn } from "@/lib/utils";
 
-const MEMBER_FEED_TABS = ["Trending", "New", "Media"] as const;
-const MOD_FEED_TABS = ["Overview", ...MEMBER_FEED_TABS] as const;
+const MEMBER_FEED_TABS = ["Trending", "New", "Media", "About"] as const;
+const MOD_FEED_TABS = ["Overview", "Trending", "New", "Media", "About"] as const;
 
 type FeedTab = (typeof MOD_FEED_TABS)[number];
 
@@ -78,6 +77,11 @@ const FEED_TAB_EMPTY: Record<
   Overview: {
     icon: TrendingUp,
     title: "Overview",
+    description: "",
+  },
+  About: {
+    icon: TrendingUp,
+    title: "About",
     description: "",
   },
 };
@@ -113,11 +117,13 @@ export const SpaceDetailView = React.memo(function SpaceDetailView({
   const applyMutation = useApplySpaceMutation(spaceId);
   const acceptGuidelinesMutation = useAcceptSpaceGuidelinesMutation(spaceId);
 
+  const isFeedTab = tab !== "Overview" && tab !== "About";
+
   const feedTabForApi =
-    tab === "Overview" ? "Trending" : tab;
+    tab === "Overview" || tab === "About" ? "Trending" : tab;
 
   const postsQuery = useSpacePostsInfiniteQuery(
-    joined && tab !== "Overview" ? spaceId : null,
+    joined && isFeedTab ? spaceId : null,
     feedTabForApi,
   );
 
@@ -141,7 +147,7 @@ export const SpaceDetailView = React.memo(function SpaceDetailView({
   );
 
   useFeedInfiniteScroll({
-    enabled: joined && !postsQuery.isLoading && !postsQuery.isError,
+    enabled: joined && isFeedTab && !postsQuery.isLoading && !postsQuery.isError,
     hasNextPage: postsQuery.hasNextPage,
     isFetchingNextPage: postsQuery.isFetchingNextPage,
     fetchNextPage: () => void postsQuery.fetchNextPage(),
@@ -201,8 +207,20 @@ export const SpaceDetailView = React.memo(function SpaceDetailView({
     }
   }, [leaveMutation, router, space.name]);
 
+  React.useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1001px)");
+    const leaveAboutTab = () => {
+      if (mq.matches && tab === "About") {
+        setTab(isModerator ? "Overview" : "Trending");
+      }
+    };
+    leaveAboutTab();
+    mq.addEventListener("change", leaveAboutTab);
+    return () => mq.removeEventListener("change", leaveAboutTab);
+  }, [tab, isModerator]);
+
   const showPromoCards = tab === "Trending" || tab === "Overview";
-  const showFeedPosts = tab !== "Overview";
+  const showFeedPosts = isFeedTab;
 
   const onModeratorAction = React.useCallback((action: SpaceModeratorAction) => {
     switch (action) {
@@ -226,18 +244,8 @@ export const SpaceDetailView = React.memo(function SpaceDetailView({
   const showJoinGate = !joined && !pending;
 
   return (
-    <div className="flex min-h-full w-full gap-9">
+    <div className="flex min-h-full w-full items-start gap-4 xl:gap-9">
       <div className="relative min-w-0 flex-1 bg-neutral-background">
-        <div className="sticky top-0 z-20 flex items-center gap-2 border-b border-neutral-border bg-neutral-white/95 py-3 backdrop-blur">
-          <Link
-            href="/spaces"
-            className="inline-flex size-9 items-center justify-center rounded-full bg-white text-neutral-dark"
-            aria-label="Back"
-          >
-            <ArrowLeft className="size-5" />
-          </Link>
-        </div>
-
         <SpaceHero
           space={space}
           joined={joined}
@@ -246,7 +254,7 @@ export const SpaceDetailView = React.memo(function SpaceDetailView({
         />
 
         {pending && !joined ? (
-          <p className="mx-4 mt-4 rounded-xl border border-primary-200 bg-primary-50 px-4 py-3 text-sm text-primary-900">
+          <p className="mt-4 rounded-xl border border-primary-200 bg-primary-50 px-4 py-3 text-sm text-primary-900 max-[520px]:mx-0 min-[521px]:mx-4">
             Your request to join is pending review.
           </p>
         ) : null}
@@ -265,13 +273,14 @@ export const SpaceDetailView = React.memo(function SpaceDetailView({
                 aria-selected={active}
                 onClick={() => setTab(item)}
                 className={cn(
-                  "relative flex-1 py-3 text-center text-sm font-medium transition-colors",
+                  "relative min-w-0 flex-1 basis-0 py-3 text-center text-sm font-medium transition-colors",
+                  item === "About" && "hidden max-[1000px]:block",
                   active
                     ? "text-neutral-black"
                     : "text-neutral-placeholder hover:text-neutral-dark",
                 )}
               >
-                {item}
+                <span className="block truncate px-0.5">{item}</span>
                 {active ? (
                   <span className="absolute inset-x-0 bottom-0 h-0.5 bg-primary-500" />
                 ) : null}
@@ -296,6 +305,17 @@ export const SpaceDetailView = React.memo(function SpaceDetailView({
                 onManageMods={() => setManageModsOpen(true)}
                 onViewAllActivity={() => setTab("Trending")}
               />
+            ) : null}
+            {tab === "About" ? (
+              <div className="min-[1001px]:hidden">
+                <SpaceAboutAside
+                  space={space}
+                  spaceId={spaceId}
+                  locked={showJoinGate}
+                  membersEnabled={joined}
+                  variant="main"
+                />
+              </div>
             ) : null}
             {showPromoCards && showFeedPosts ? (
               <>
@@ -368,7 +388,7 @@ export const SpaceDetailView = React.memo(function SpaceDetailView({
             trigger={
               <button
                 type="button"
-                className="fixed bottom-24 right-6 z-20 flex size-14 items-center justify-center rounded-full bg-primary-500 text-white shadow-lg transition-transform hover:scale-105 lg:bottom-8 lg:right-[calc(372px+2rem)]"
+                className="fixed z-20 flex size-14 items-center justify-center rounded-full bg-primary-500 text-white shadow-lg transition-transform hover:scale-105 max-[520px]:bottom-[9rem] max-[520px]:right-5 bottom-24 right-6 min-[1001px]:bottom-8 min-[1001px]:right-[calc(372px+2rem)]"
                 aria-label="Moderator actions"
               >
                 <Plus className="size-6" strokeWidth={2.5} />
@@ -380,7 +400,7 @@ export const SpaceDetailView = React.memo(function SpaceDetailView({
           <button
             type="button"
             onClick={openCreate}
-            className="fixed bottom-24 right-6 z-20 flex size-14 items-center justify-center rounded-full bg-primary-500 text-white shadow-lg transition-transform hover:scale-105 lg:bottom-8 lg:right-[calc(372px+2rem)]"
+            className="fixed z-20 flex size-14 items-center justify-center rounded-full bg-primary-500 text-white shadow-lg transition-transform hover:scale-105 max-[520px]:bottom-[9rem] max-[520px]:right-5 bottom-24 right-6 min-[1001px]:bottom-8 min-[1001px]:right-[calc(372px+2rem)]"
             aria-label="Create post in space"
           >
             <Plus className="size-6" strokeWidth={2.5} />
@@ -388,12 +408,14 @@ export const SpaceDetailView = React.memo(function SpaceDetailView({
         ) : null}
       </div>
 
-      <SpaceAboutAside
-        space={space}
-        spaceId={spaceId}
-        locked={showJoinGate}
-        membersEnabled={joined}
-      />
+      <InPageRightRail>
+        <SpaceAboutAside
+          space={space}
+          spaceId={spaceId}
+          locked={showJoinGate}
+          membersEnabled={joined}
+        />
+      </InPageRightRail>
 
       <SpaceRulesModal
         open={rulesOpen}

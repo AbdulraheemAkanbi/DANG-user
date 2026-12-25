@@ -45,10 +45,16 @@ export function HelpHubView() {
 
   return (
     <div className="w-full pt-2">
-      <section className="flex items-center justify-between rounded-[24px] bg-[linear-gradient(90deg,#EEEBFF_0%,#FFFFFF_100%)] p-4 md:px-10 md:py-8">
-        <div className="relative z-10 w-[50%]">
-          <h1 className="font-serif text-3xl font-bold text-neutral-black sm:text-4xl">
-            Help & Support
+      <section className="flex items-center justify-between gap-4 rounded-[24px] bg-[linear-gradient(90deg,#EEEBFF_0%,#FFFFFF_100%)] p-4 md:px-10 md:py-8">
+        <div className="relative z-10 min-w-0 flex-1 min-[800px]:max-w-[50%]">
+          <h1 className="flex items-center gap-3 font-serif text-3xl font-bold text-neutral-black sm:text-4xl">
+            <span
+              className="hidden size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-100 text-primary-500 min-[800px]:inline-flex"
+              aria-hidden
+            >
+              <Headphones className="size-6" strokeWidth={1.75} />
+            </span>
+            <span className="min-w-0">Help & Support</span>
           </h1>
           <p className="mt-2 text-sm text-neutral-secondary sm:text-base">
             Find answers, get support, and manage your requests.
@@ -70,8 +76,9 @@ export function HelpHubView() {
           ) : null}
         </div>
         <Headphones
-          className="size-24 text-primary-200/80 sm:right-10 sm:size-32"
+          className="hidden size-24 shrink-0 text-primary-200/80 min-[800px]:block sm:size-32"
           strokeWidth={1}
+          aria-hidden
         />
       </section>
 
@@ -134,7 +141,7 @@ export function HelpHubView() {
         {categoriesQuery.isPending ? (
           <HelpHubCategoriesSkeleton />
         ) : (
-        <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="mt-3 grid gap-2 sm:mt-4 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3 lg:gap-4">
           {categories.map((topic) => {
             const Icon = helpCategoryIcon(topic.icon)
             const visual = helpCategoryIconStyles(topic.color)

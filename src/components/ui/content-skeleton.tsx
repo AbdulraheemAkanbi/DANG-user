@@ -2,6 +2,12 @@
 
 import * as React from "react";
 
+import {
+  profileBusinessArchivesGrid,
+  profileBusinessArchivesHelpAside,
+  profileBusinessStackHelpFirst,
+  profileBusinessStackMainSecond,
+} from "@/lib/layout-breakpoints";
 import { cn } from "@/lib/utils";
 
 function Bone({ className }: { className?: string }) {
@@ -46,6 +52,49 @@ export function CommunityFeedSkeleton() {
       <PostCardSkeleton />
       <PostCardSkeleton />
     </div>
+  );
+}
+
+/** Right rail on `/posts/:id` while author profile loads. */
+export function PostThreadAsideSkeleton() {
+  return (
+    <>
+      <section className="dang-surface bg-neutral-white p-4">
+        <div className="flex items-start gap-3">
+          <Bone className="size-14 shrink-0 rounded-full" />
+          <div className="min-w-0 flex-1 space-y-2">
+            <Bone className="h-4 w-2/3 max-w-[160px]" />
+            <Bone className="h-3 w-1/2 max-w-[120px]" />
+            <Bone className="h-3 w-full max-w-[200px]" />
+          </div>
+        </div>
+        <Bone className="mt-4 h-9 w-full rounded-full" />
+      </section>
+      <section className="dang-surface bg-neutral-white p-4">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <Bone className="h-4 w-32" />
+          <Bone className="h-4 w-16" />
+        </div>
+        <ul className="space-y-3">
+          {[0, 1, 2].map((i) => (
+            <li key={`post-aside-space-sk-${i}`} className="flex items-center gap-3">
+              <Bone className="size-12 shrink-0 rounded-xl" />
+              <div className="min-w-0 flex-1 space-y-2 py-0.5">
+                <Bone className="h-4 w-3/4 max-w-[180px]" />
+                <Bone className="h-3 w-1/2 max-w-[120px]" />
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="dang-surface bg-neutral-white p-4">
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <Bone className="h-4 w-28" />
+          <Bone className="h-4 w-14" />
+        </div>
+        <Bone className="h-8 w-full rounded-lg" />
+      </section>
+    </>
   );
 }
 
@@ -159,7 +208,7 @@ export function HelpTopicPageSkeleton() {
 
 export function HelpHubCategoriesSkeleton() {
   return (
-    <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <ul className="mt-3 grid gap-2 sm:mt-4 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3 lg:gap-4">
       {Array.from({ length: 6 }, (_, i) => (
         <li
           key={`help-cat-sk-${i}`}
@@ -350,8 +399,13 @@ export function BusinessCardRouteSkeleton({ isSelf = true }: { isSelf?: boolean 
 
 export function BusinessCardArchivesSkeleton() {
   return (
-    <div className="mt-6 grid w-full items-start gap-6 px-1 sm:px-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,340px)]">
-      <section className="dang-surface h-fit w-full self-start overflow-hidden rounded-[20px] bg-neutral-white">
+    <div className={cn("mt-6 px-1 sm:px-2", profileBusinessArchivesGrid)}>
+      <section
+        className={cn(
+          "dang-surface h-fit w-full min-w-0 self-start overflow-hidden rounded-[20px] bg-neutral-white",
+          profileBusinessStackMainSecond,
+        )}
+      >
         {Array.from({ length: 3 }, (_, i) => (
           <div
             key={`arch-row-sk-${i}`}
@@ -371,7 +425,13 @@ export function BusinessCardArchivesSkeleton() {
           </div>
         ))}
       </section>
-      <div className="dang-surface hidden h-fit w-full max-w-[340px] self-start rounded-[20px] bg-neutral-white p-5 lg:block lg:justify-self-end">
+      <div
+        className={cn(
+          "dang-surface h-fit self-start rounded-[20px] bg-neutral-white p-5",
+          profileBusinessStackHelpFirst,
+          profileBusinessArchivesHelpAside,
+        )}
+      >
         <div className="flex items-center gap-3">
           <Bone className="size-10 shrink-0 rounded-xl" />
           <Bone className="h-5 w-40" />

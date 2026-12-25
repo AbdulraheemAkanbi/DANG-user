@@ -57,6 +57,14 @@ export function AppLayoutClient({
     [pathname],
   );
 
+  const isProfileBusinessCardSelfFlow = React.useMemo(
+    () =>
+      isProfileRoute
+      && pathname.includes("/profile/business-card")
+      && isProfileSelfHub,
+    [isProfileRoute, pathname, isProfileSelfHub],
+  );
+
   const isJourneyRoute = React.useMemo(
     () => pathname === "/journey" || pathname.startsWith("/journey/"),
     [pathname],
@@ -162,7 +170,9 @@ export function AppLayoutClient({
     if (isJourneyRoute) {
       return <ProfileLayoutAside journeyMode />;
     }
-    if (isProfileRoute) return <ProfileLayoutAside />;
+    if (isProfileRoute && !isProfileBusinessCardSelfFlow) {
+      return <ProfileLayoutAside />;
+    }
     if (showHelpAside) {
       return (
         <Suspense fallback={null}>
@@ -189,6 +199,7 @@ export function AppLayoutClient({
     isSistersRoute,
     isJourneyRoute,
     isProfileRoute,
+    isProfileBusinessCardSelfFlow,
     showHelpAside,
     showEventsAside,
     postThreadId,
@@ -212,9 +223,13 @@ export function AppLayoutClient({
     pathname === "/home" ||
     pathname.startsWith("/posts/");
 
+  const shellEdgeInset = !isSpacesRoute && !isCommunityRoute;
+
   const shell = (
     <AppShell
+      shellEdgeInset={shellEdgeInset}
       showAside={
+        !isProfileBusinessCardSelfFlow &&
         !isSettingsRoute &&
         !isSpacesRoute &&
         !isCommunityRoute &&

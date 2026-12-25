@@ -9,7 +9,13 @@ import {
   useCreateSupportTicketMutation,
   useHelpCategoriesQuery,
 } from '@/app/(app)/help/api-requests'
+import { HelpContactAside } from '@/components/help/help-aside-panels'
 import { HelpBreadcrumbs } from '@/components/help/help-breadcrumbs'
+import {
+  helpContactFormColumn,
+  helpContactMobileAside,
+} from '@/lib/layout-breakpoints'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { mutationOnError } from '@/lib/api-error'
 import { uploadSupportAttachment } from '@/lib/uploads/upload-member-file'
@@ -85,7 +91,7 @@ export function HelpContactView() {
   const busy = uploading || createTicket.isPending
 
   return (
-    <div className="mx-auto w-full px-1 pb-10 pt-2">
+    <div className="w-full pb-10 pt-2">
       <HelpBreadcrumbs
         items={[
           { label: 'Help & Support', href: '/help' },
@@ -110,16 +116,20 @@ export function HelpContactView() {
         </div>
       </div>
 
+      <div className="mt-6 flex min-w-0 flex-col gap-4 min-[801px]:mt-8 min-[801px]:gap-5">
       <form
         onSubmit={onSubmit}
-        className="mt-8 space-y-5 rounded-[20px] border border-neutral-border bg-neutral-white p-5 sm:p-6"
+        className={cn(
+          'space-y-4 rounded-[16px] border border-neutral-border bg-neutral-white p-3 sm:p-4',
+          helpContactFormColumn,
+        )}
       >
         <Field label="Category">
           <select
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
             disabled={categoriesQuery.isPending || categories.length === 0}
-            className="w-full rounded-xl border border-neutral-border bg-white px-4 py-3 text-sm outline-none focus:border-primary-400"
+            className={helpContactFieldClass}
           >
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
@@ -133,7 +143,7 @@ export function HelpContactView() {
             value={subject}
             onChange={(e) => setSubject(e.target.value)}
             maxLength={120}
-            className="w-full rounded-xl border border-neutral-border px-4 py-3 text-sm outline-none focus:border-primary-400"
+            className={helpContactFieldClass}
           />
         </Field>
         <Field label="Tell us more">
@@ -142,16 +152,16 @@ export function HelpContactView() {
             onChange={(e) => setBody(e.target.value.slice(0, 5000))}
             rows={5}
             required
-            className="w-full resize-none rounded-xl border border-neutral-border px-4 py-3 text-sm outline-none focus:border-primary-400"
+            className={cn(helpContactFieldClass, 'resize-none')}
           />
           <p className="mt-1 text-right text-xs text-neutral-placeholder">
             {body.length}/5000
           </p>
         </Field>
         <Field label="Attachments (Optional)">
-          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-neutral-border bg-neutral-surface/40 px-4 py-8 text-center">
-            <CloudUpload className="size-8 text-neutral-placeholder" />
-            <p className="mt-2 text-sm text-neutral-secondary">
+          <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-neutral-border bg-neutral-surface/40 px-3 py-6 text-center">
+            <CloudUpload className="size-7 text-neutral-placeholder" />
+            <p className="mt-1.5 text-sm text-neutral-secondary">
               Upload a screenshot or file (PNG, JPG or PDF — up to 10MB)
             </p>
             <input
@@ -162,14 +172,14 @@ export function HelpContactView() {
               className="sr-only"
               onChange={onPickFiles}
             />
-            <Button type="button" variant="outline" className="mt-3" size="sm" asChild>
+            <Button type="button" variant="outline" className="mt-2" size="sm" asChild>
               <label htmlFor="support-files" className="cursor-pointer">
                 Browse
               </label>
             </Button>
           </div>
           {files.length > 0 ? (
-            <ul className="mt-3 space-y-2">
+            <ul className="mt-2 space-y-1.5">
               {files.map((file) => (
                 <li
                   key={`${file.name}-${file.size}`}
@@ -194,17 +204,24 @@ export function HelpContactView() {
         <Button
           type="submit"
           variant="brand"
-          className="w-full"
-          size="lg"
+          className="mt-0.5 h-11 w-full"
           disabled={busy || !body.trim()}
         >
           <Send className="size-4" />
           {busy ? 'Sending…' : 'Send request'}
         </Button>
       </form>
+
+      <div className={helpContactMobileAside}>
+        <HelpContactAside />
+      </div>
+      </div>
     </div>
   )
 }
+
+const helpContactFieldClass =
+  'w-full rounded-xl border border-neutral-border bg-white px-3 py-2.5 text-sm outline-none focus:border-primary-400'
 
 function Field({
   label,
@@ -216,7 +233,7 @@ function Field({
   return (
     <label className="block">
       <span className="text-sm font-semibold text-neutral-black">{label}</span>
-      <div className="mt-2">{children}</div>
+      <div className="mt-1.5">{children}</div>
     </label>
   )
 }

@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 type SisterListRowProps = {
   sister: SisterProfile;
   className?: string;
+  compact?: boolean;
   showFollowAction?: boolean;
   onFollowToggle?: () => void;
   followPending?: boolean;
@@ -19,6 +20,7 @@ type SisterListRowProps = {
 export const SisterListRow = React.memo(function SisterListRow({
   sister,
   className,
+  compact = false,
   showFollowAction = true,
   onFollowToggle,
   followPending = false,
@@ -26,7 +28,10 @@ export const SisterListRow = React.memo(function SisterListRow({
   return (
     <article
       className={cn(
-        "dang-surface flex flex-col gap-4 bg-neutral-white p-4 sm:flex-row sm:items-center",
+        "dang-surface flex w-full flex-row items-center bg-neutral-white",
+        compact
+          ? "gap-2.5 px-3 py-2 sm:gap-3 sm:px-3.5 sm:py-2.5"
+          : "gap-3 px-3 py-2.5 sm:gap-4 sm:px-4 sm:py-3",
         className
       )}
     >
@@ -35,16 +40,35 @@ export const SisterListRow = React.memo(function SisterListRow({
         color={sister.color}
         src={sister.avatarUrl ?? getAvatarImageSrc(sister.id)}
         size="lg"
-        className="size-14 shrink-0 text-base sm:size-16"
+        className={cn(
+          "shrink-0 text-base",
+          compact ? "size-12 sm:size-14" : "size-14 sm:size-16",
+        )}
       />
       <div className="min-w-0 flex-1">
-        <p className="text-base font-bold text-neutral-black">{sister.name}</p>
+        <p
+          className={cn(
+            "font-bold text-neutral-black",
+            compact ? "text-sm sm:text-base" : "text-base",
+          )}
+        >
+          {sister.name}
+        </p>
         {sister.handle ? (
-          <p className="text-sm font-medium text-primary-500">{sister.handle}</p>
+          <p className="text-xs font-medium text-primary-500 sm:text-sm">
+            {sister.handle}
+          </p>
         ) : null}
-        <p className="mt-0.5 text-sm text-neutral-secondary">{sister.role}</p>
-        <p className="text-sm font-medium text-primary-500">{sister.location}</p>
-        <MutualAvatars count={sister.mutualFriends} className="mt-2" />
+        <p className="mt-px text-xs text-neutral-secondary sm:mt-0.5 sm:text-sm">
+          {sister.role}
+        </p>
+        <p className="text-xs font-medium text-primary-500 sm:text-sm">
+          {sister.location}
+        </p>
+        <MutualAvatars
+          count={sister.mutualFriends}
+          className={compact ? "mt-1" : "mt-1.5"}
+        />
       </div>
       {showFollowAction ? (
         <RowFollowButton

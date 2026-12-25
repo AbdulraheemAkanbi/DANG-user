@@ -13,11 +13,15 @@ import type { SisterProfile } from "@/lib/sisters-data";
 type SisterListRowConnectedProps = {
   sister: SisterProfile;
   showFollowAction?: boolean;
+  compact?: boolean;
+  className?: string;
 };
 
 export function SisterListRowConnected({
   sister,
   showFollowAction = true,
+  compact = false,
+  className,
 }: SisterListRowConnectedProps) {
   const followUser = useFollowUserMutation();
   const unfollowUser = useUnfollowUserMutation();
@@ -47,6 +51,8 @@ export function SisterListRowConnected({
       showFollowAction={showFollowAction}
       onFollowToggle={onFollowToggle}
       followPending={followUser.isPending || unfollowUser.isPending}
+      compact={compact}
+      className={className}
     />
   );
 }

@@ -23,6 +23,11 @@ import { mutationOnError } from '@/lib/api-error'
 import { useRequest } from '@/hooks/use-request'
 import { uploadMemberFile } from '@/lib/uploads/upload-member-file'
 import { validateProfileImageFile } from '@/lib/uploads/validate-image-file'
+import {
+  profileBusinessEditorGrid,
+  profileBusinessEditorSidebar,
+} from '@/lib/layout-breakpoints'
+import { cn } from '@/lib/utils'
 import type { DirectoryBusinessUpsertInput } from '@/types/directory-business'
 
 type BusinessCardEditorViewProps = {
@@ -166,7 +171,7 @@ export function BusinessCardEditorView({ businessId }: BusinessCardEditorViewPro
 
       <form
         onSubmit={onSubmit}
-        className="mt-6 grid w-full items-start gap-6 px-1 sm:gap-8 sm:px-2 lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)]"
+        className={cn('mt-6 px-1 sm:px-2', profileBusinessEditorGrid)}
       >
         <section className="dang-surface space-y-4 rounded-[20px] bg-neutral-white p-5 sm:p-6">
           <h2 className="font-bold">Basic information</h2>
@@ -241,7 +246,7 @@ export function BusinessCardEditorView({ businessId }: BusinessCardEditorViewPro
           </Field>
         </section>
 
-        <div className="w-full max-w-[380px] space-y-4 lg:justify-self-end">
+        <div className={cn('space-y-4', profileBusinessEditorSidebar)}>
           <input
             ref={logoInputRef}
             type="file"

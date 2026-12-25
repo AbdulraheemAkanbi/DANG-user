@@ -36,8 +36,8 @@ export const SpacesDirectoryHeader = React.memo(function SpacesDirectoryHeader({
     <header className="pt-4 sm:pt-6">
       <h1 className="text-2xl font-bold text-neutral-black">Spaces</h1>
 
-      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="inline-flex shrink-0 rounded-full border border-neutral-border bg-neutral-white p-1">
+      <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
+        <div className="inline-flex w-fit max-w-full shrink-0 self-start rounded-full border border-neutral-border bg-neutral-white p-1">
           {TABS.map((item) => (
             <button
               key={item}

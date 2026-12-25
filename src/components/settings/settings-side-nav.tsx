@@ -7,6 +7,7 @@ import {
   type SettingsNavItem,
   type SettingsSection,
 } from "@/lib/settings-data";
+import { settingsStickyNavColumn } from "@/lib/layout-breakpoints";
 import { cn } from "@/lib/utils";
 
 type SettingsSideNavProps = {
@@ -24,7 +25,8 @@ export function SettingsSideNav({
     <nav
       className={cn(
         "dang-surface h-fit w-full max-w-[360px] bg-neutral-white p-4",
-        className
+        settingsStickyNavColumn,
+        className,
       )}
     >
       {SETTINGS_NAV.map((group) => (

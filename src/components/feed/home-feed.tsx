@@ -17,6 +17,10 @@ import { intentionOptionIdFromText, intentionTextFromOptionId } from "@/lib/jour
 import { hubMoodIdToApi, type HubMoodId } from "@/lib/journey/mood";
 import { sessionMemberDisplay } from "@/lib/users/session-display";
 import type { StreakCheckInPayload } from "@/types/journey";
+import { useMobileNav } from "@/components/app/mobile-nav-context";
+import { Avatar } from "@/components/ui/avatar";
+import { setHomeFeedTab } from "@/lib/home-feed-tab";
+import { homeMenuAvatar } from "@/lib/layout-breakpoints";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -132,20 +136,54 @@ export function HomeFeed() {
     journeyToday.data?.intention,
   );
 
+  const { openDrawer } = useMobileNav();
+
   const dateLabel = new Intl.DateTimeFormat("en-US", {
     weekday: "long",
     month: "long",
     day: "numeric",
   }).format(new Date());
 
+  React.useEffect(() => {
+    setHomeFeedTab(tab);
+    window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+  }, [tab]);
+
   return (
-    <div className="min-h-full bg-neutral-background">
-      <header className="sticky top-0 z-20 bg-neutral-white/95 backdrop-blur">
-        <div className="flex items-start justify-between gap-3 px-4 pb-1 pt-4 sm:px-5">
-          <div className="min-w-0">
-            <h1 className="text-xl font-bold text-neutral-black">Home</h1>
-            <p className="mt-0.5 truncate text-sm text-neutral-secondary">
-              Good morning, {display.firstName} · {dateLabel}
+    <div
+      className={cn(
+        "bg-neutral-background",
+        tab !== "hub" && "min-h-full",
+      )}
+    >
+      <header className="sticky top-0 z-20 border-b border-neutral-border/80 bg-neutral-white/95 backdrop-blur lg:border-b-0">
+        <div className="flex items-start gap-3 pb-2 pt-3 max-[520px]:pb-2 min-[521px]:px-4 min-[521px]:pb-1 min-[521px]:pt-4 sm:px-5">
+          <button
+            type="button"
+            onClick={openDrawer}
+            className={cn("shrink-0 rounded-full", homeMenuAvatar)}
+            aria-label="Open menu"
+          >
+            <Avatar
+              initials={display.initials}
+              src={display.avatarUrl}
+              size="md"
+            />
+          </button>
+          <div className="min-w-0 flex-1">
+            <h1 className="hidden text-xl font-bold text-neutral-black min-[521px]:block">
+              Home
+            </h1>
+            <p className="text-base font-bold text-neutral-black min-[521px]:mt-0.5 min-[521px]:text-sm min-[521px]:font-normal min-[521px]:text-neutral-secondary">
+              <span className="min-[521px]:hidden">
+                Good morning, {display.firstName}
+              </span>
+              <span className="hidden min-[521px]:inline">
+                Good morning, {display.firstName} · {dateLabel}
+              </span>
+            </p>
+            <p className="truncate text-sm text-neutral-secondary min-[521px]:sr-only">
+              {dateLabel}
             </p>
             {streakEnded ? (
               <p className="mt-1 text-xs text-rose-600">{streakEnded}</p>
@@ -159,7 +197,7 @@ export function HomeFeed() {
         <div
           role="tablist"
           aria-label="Home feeds"
-          className="flex w-full items-center justify-between overflow-x-auto px-[75px] pb-1"
+          className="flex w-full items-center justify-around overflow-x-auto px-2 pb-1 sm:justify-between sm:px-6 lg:px-[75px]"
         >
           {TABS.map((item) => {
             const active = tab === item.id;

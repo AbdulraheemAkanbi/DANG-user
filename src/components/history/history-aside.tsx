@@ -37,7 +37,7 @@ export function HistoryAside({
   const tab = parseHistoryTab(searchParams.get("tab"));
 
   return (
-    <aside className="hidden h-full w-[372px] shrink-0 flex-col gap-4 overflow-y-auto py-4 xl:flex">
+    <aside className="flex w-full flex-col gap-4 py-4">
       <HistoryAsideYourHistory tab={tab} />
 
       {selectionMode && tab === "bookmarks" ? (

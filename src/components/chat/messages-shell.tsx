@@ -6,6 +6,11 @@ import { ChatConfirmModalHost } from "@/components/chat/chat-info-confirm-host";
 import { ChatModals } from "@/components/chat/chat-modals";
 import { ChatUiProvider } from "@/components/chat/chat-context";
 import { MessagesListPanelConnected } from "@/components/chat/messages-list-panel-connected";
+import {
+  chatInboxListVisible,
+  chatInboxListWidth,
+  chatInboxThreadVisible,
+} from "@/lib/layout-breakpoints";
 import type { MessagesTab } from "@/lib/chat-data";
 import { cn } from "@/lib/utils";
 
@@ -32,23 +37,18 @@ export function MessagesShell({
         <MessagesListPanelConnected
           tab={tab}
           activeKey={activeKey}
-          className={cn(
-            activeKey ? "hidden md:flex" : "flex",
-            "max-md:max-w-none max-md:w-full",
-          )}
+          className={cn(chatInboxListVisible(Boolean(activeKey)), chatInboxListWidth)}
         />
         <div
           className={cn(
-            "flex min-w-0 flex-1 flex-col bg-neutral-background",
-            activeKey ? "flex" : "hidden md:flex",
+            "bg-neutral-background",
+            chatInboxThreadVisible(Boolean(activeKey)),
           )}
         >
           {children}
         </div>
-        {rightSlot ? (
-          <div className="hidden shrink-0 xl:block">{rightSlot}</div>
-        ) : null}
       </div>
+      {rightSlot}
       <ChatModals />
       <ChatConfirmModalHost />
     </ChatUiProvider>

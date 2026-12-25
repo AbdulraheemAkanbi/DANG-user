@@ -45,7 +45,7 @@ export function ProfileView({
   const tabStickyTop = showHubChrome ? "top-0" : "top-[53px]";
 
   return (
-    <div className="min-h-full w-full bg-neutral-background pb-20 lg:pb-0">
+    <div className="w-full bg-neutral-background">
       {showHubChrome ? (
         <header className="px-1 pt-2">
           <h1 className="text-2xl font-bold text-neutral-black">Profile</h1>
@@ -103,7 +103,7 @@ function ProfileTabBar({
             aria-selected={active}
             onClick={() => onTabChange(item)}
             className={cn(
-              "relative flex-1 py-3 text-center text-sm font-medium transition-colors",
+              "relative flex-1 py-2.5 text-center text-sm font-medium transition-colors sm:py-3",
               active
                 ? "font-bold text-neutral-black"
                 : "text-neutral-placeholder hover:text-neutral-dark",

@@ -3,6 +3,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import * as Dialog from "@radix-ui/react-dialog";
 import { LogOut, X } from "lucide-react";
 import { toast } from "sonner";
 
@@ -14,48 +15,54 @@ import { getApiErrorMessage } from "@/lib/api-error";
 import { leaveGroupChannel } from "@/lib/chat/channel-header-actions";
 import { decodeChannelKey } from "@/lib/chat/channel-route";
 import { CIRCLE_RULES, type GroupThread } from "@/lib/chat-data";
+import {
+  chatGroupInfoModalContent,
+  chatGroupInfoModalOverlay,
+} from "@/lib/layout-breakpoints";
 import { cn } from "@/lib/utils";
 
 export const ChatRightPanels = React.memo(function ChatRightPanels() {
   const { rightPanel, setRightPanel, activeGroupThread: group } = useChatUi();
+  const open = Boolean(group) && rightPanel !== "closed";
 
-  if (!group || rightPanel === "closed") return null;
+  const close = () => setRightPanel("closed");
 
   return (
-    <>
-      <button
-        type="button"
-        aria-label="Close panel"
-        className="fixed inset-0 z-40 bg-neutral-black/30 xl:hidden"
-        onClick={() => setRightPanel("closed")}
-      />
-      <div className="fixed inset-y-0 right-0 z-50 w-[min(100vw,340px)] shadow-xl xl:static xl:z-auto xl:w-[340px] xl:shadow-none">
-        <aside className="flex h-full w-full flex-col overflow-y-auto border-l border-neutral-border bg-neutral-background py-4">
-          <div className="flex items-center justify-between px-4">
-            <h2 className="text-sm font-bold text-neutral-black">
-              {rightPanel === "circle-rules" ? "Circle rules" : "Group info"}
-            </h2>
-            <button
-              type="button"
-              onClick={() => setRightPanel("closed")}
-              className="inline-flex size-8 items-center justify-center rounded-full hover:bg-neutral-surface"
-              aria-label="Close"
-            >
-              <X className="size-4" />
-            </button>
-          </div>
+    <Dialog.Root open={open} onOpenChange={(next) => !next && close()}>
+      <Dialog.Portal>
+        <Dialog.Overlay className={chatGroupInfoModalOverlay} />
+        <Dialog.Content className={chatGroupInfoModalContent}>
+          <Dialog.Title className="sr-only">
+            {rightPanel === "circle-rules" ? "Circle rules" : "Group info"}
+          </Dialog.Title>
+          {group ? (
+            <aside className="flex h-full min-h-0 w-full flex-col overflow-y-auto py-4">
+              <div className="flex items-center justify-between px-4">
+                <h2 className="text-sm font-bold text-neutral-black">
+                  {rightPanel === "circle-rules" ? "Circle rules" : "Group info"}
+                </h2>
+                <Dialog.Close
+                  type="button"
+                  className="inline-flex size-8 items-center justify-center rounded-full hover:bg-neutral-surface"
+                  aria-label="Close"
+                >
+                  <X className="size-4" />
+                </Dialog.Close>
+              </div>
 
-          {rightPanel === "group-info" ? (
-            <GroupInfoPanel
-              group={group}
-              onRules={() => setRightPanel("circle-rules")}
-            />
-          ) : (
-            <CircleRulesPanel onBack={() => setRightPanel("group-info")} />
-          )}
-        </aside>
-      </div>
-    </>
+              {rightPanel === "group-info" ? (
+                <GroupInfoPanel
+                  group={group}
+                  onRules={() => setRightPanel("circle-rules")}
+                />
+              ) : (
+                <CircleRulesPanel onBack={() => setRightPanel("group-info")} />
+              )}
+            </aside>
+          ) : null}
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 });
 
@@ -154,6 +161,7 @@ function GroupInfoPanel({
       <Link
         href={`/circles/${group.id}/info`}
         className="mx-4 mt-3 block text-center text-xs font-semibold text-primary-600"
+        onClick={() => setRightPanel("closed")}
       >
         Open full group info →
       </Link>

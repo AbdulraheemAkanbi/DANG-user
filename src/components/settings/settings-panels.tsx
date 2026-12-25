@@ -27,6 +27,7 @@ import {
   type DeleteAccountStep,
   type SettingsSection,
 } from "@/lib/settings-data";
+import { settingsPanelFooterActions } from "@/lib/layout-breakpoints";
 import { cn } from "@/lib/utils";
 
 function RedirectToProfileEdit() {
@@ -230,14 +231,13 @@ function DeleteAccountPanel({
             className="mt-2 w-full rounded-xl border border-neutral-border px-4 py-3 text-sm"
           />
         </label>
-        <div className="mt-6 flex flex-col gap-3 sm:flex-row">
-          <Button className="flex-1 bg-rose-500 hover:bg-rose-600">
+        <div className={settingsPanelFooterActions}>
+          <Button className="bg-rose-500 hover:bg-rose-600">
             Continue
           </Button>
           <Button
             variant="outline"
             type="button"
-            className="flex-1"
             onClick={onBackToConfirm}
           >
             Cancel
@@ -301,17 +301,17 @@ function DeleteAccountPanel({
         />
         I understand that deleting my account is permanent.
       </label>
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+      <div className={settingsPanelFooterActions}>
         <Button
           type="button"
-          className="flex-1 gap-2 bg-rose-500 hover:bg-rose-600"
+          className="gap-2 bg-rose-500 hover:bg-rose-600"
           disabled={!understood}
           onClick={onProceedToReason}
         >
           <Trash2 className="size-4" strokeWidth={1.75} />
           Yes, Delete My Account
         </Button>
-        <Button variant="outline" className="flex-1" asChild>
+        <Button variant="outline" asChild>
           <Link href="/settings">Cancel</Link>
         </Button>
       </div>

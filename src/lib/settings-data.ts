@@ -117,6 +117,15 @@ const ALL_SECTIONS = new Set<SettingsSection>(
   SETTINGS_NAV.flatMap((g) => g.items.map((i) => i.id))
 );
 
+export function settingsSectionLabel(section: SettingsSection): string {
+  for (const group of SETTINGS_NAV) {
+    const item = group.items.find((i) => i.id === section);
+    if (item) return item.label;
+  }
+  if (section === "profile") return "Edit profile";
+  return "Settings";
+}
+
 export function parseSettingsSection(
   value: string | null
 ): SettingsSection | null {

@@ -1,23 +1,16 @@
-'use client'
-
-import { Suspense, use } from 'react'
+import { Suspense } from 'react'
 import { notFound } from 'next/navigation'
 
-import {
-  CallSessionView,
-  decodeCallChannelKey,
-} from '@/components/chat/call-session-view'
+import { CallSessionView } from '@/components/chat/call-session-view'
+import { decodeChannelKey } from '@/lib/chat/channel-route'
 
 type PageProps = { params: Promise<{ channelKey: string }> }
 
-function CallPageInner({ channelKey }: { channelKey: string }) {
-  const ref = decodeCallChannelKey(channelKey)
+export default async function ChatCallPage({ params }: PageProps) {
+  const { channelKey } = await params
+  const ref = decodeChannelKey(channelKey)
   if (!ref) notFound()
-  return <CallSessionView channelRef={ref} />
-}
 
-export default function ChatCallPage({ params }: PageProps) {
-  const { channelKey } = use(params)
   return (
     <Suspense
       fallback={
@@ -26,7 +19,7 @@ export default function ChatCallPage({ params }: PageProps) {
         </div>
       }
     >
-      <CallPageInner channelKey={channelKey} />
+      <CallSessionView channelRef={ref} />
     </Suspense>
   )
 }

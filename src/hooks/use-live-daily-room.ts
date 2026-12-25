@@ -195,6 +195,8 @@ export function useLiveDailyRoom(options: {
   const callRef = React.useRef<DailyCall | null>(null)
   const leavingRef = React.useRef(false)
   const localIsHostRef = React.useRef(false)
+  const fetchJoinCredentialsRef = React.useRef(fetchJoinCredentials)
+  fetchJoinCredentialsRef.current = fetchJoinCredentials
 
   const [loading, setLoading] = React.useState(enabled)
   const [error, setError] = React.useState<string | null>(null)
@@ -248,7 +250,7 @@ export function useLiveDailyRoom(options: {
         setLoading(true)
         setError(null)
         setRoomEnded(false)
-        const creds = await fetchJoinCredentials()
+        const creds = await fetchJoinCredentialsRef.current()
         if (cancelled) return
 
         localIsHostRef.current = creds.isHost
@@ -350,7 +352,7 @@ export function useLiveDailyRoom(options: {
         call.destroy()
       }
     }
-  }, [enabled, fetchJoinCredentials, joinFallback, localUserId, sync])
+  }, [enabled, joinFallback, localUserId, sync])
 
   const localTile = tiles.find((t) => t.isYou)
   const canUseVideoNow =

@@ -164,7 +164,7 @@ export const ProfileHeader = React.memo(function ProfileHeader({
           <ProfileCoverHero profile={profile} />
         </div>
 
-        <div className="relative pb-5">
+        <div className="relative pb-3 sm:pb-4">
           <div
             className={cn(
               "-mt-12 sm:-mt-14",
@@ -274,13 +274,13 @@ function ProfileActionButtons({
   const { openDm, isPending: dmPending } = useOpenDm();
 
   return (
-    <div className="flex max-w-[min(100%,16rem)] shrink-0 flex-wrap items-center justify-end gap-2 sm:max-w-none sm:flex-nowrap">
+    <div className="flex shrink-0 flex-nowrap items-center justify-end gap-1.5 sm:gap-2">
       <button
         type="button"
         onClick={onToggleFollow}
         disabled={followPending}
         className={cn(
-          "h-10 rounded-full px-5 text-sm font-bold transition-colors disabled:opacity-60",
+          "h-10 shrink-0 rounded-full px-4 text-sm font-bold transition-colors disabled:opacity-60 sm:px-5",
           following
             ? "border border-neutral-border bg-neutral-white text-neutral-black hover:bg-neutral-surface"
             : "bg-primary-500 text-white hover:bg-primary-600",
@@ -292,10 +292,13 @@ function ProfileActionButtons({
         type="button"
         disabled={dmPending}
         onClick={() => openDm(profile.id)}
-        className="inline-flex h-10 items-center gap-2 rounded-full border border-neutral-border bg-neutral-white px-3 text-sm font-bold text-neutral-black transition-colors hover:bg-neutral-surface disabled:opacity-60 sm:px-4"
+        className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-neutral-border bg-neutral-white px-3 text-sm font-bold text-neutral-black transition-colors hover:bg-neutral-surface disabled:opacity-60 max-[420px]:px-2.5 sm:px-4"
+        aria-label={dmPending ? "Opening message" : "Message"}
       >
-        <MessageCircle className="size-4" strokeWidth={1.75} />
-        {dmPending ? "Opening…" : "Message"}
+        <MessageCircle className="size-4 shrink-0" strokeWidth={1.75} />
+        <span className="max-[420px]:sr-only">
+          {dmPending ? "Opening…" : "Message"}
+        </span>
       </button>
       <ProfileMoreMenu
         profile={profile}

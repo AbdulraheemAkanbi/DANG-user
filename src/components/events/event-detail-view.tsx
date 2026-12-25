@@ -15,6 +15,8 @@ import {
 } from "lucide-react";
 
 import { EventDetailHero } from "@/components/events/event-detail-hero";
+import { EventDetailMetaBlock } from "@/components/events/event-detail-meta";
+import { EventDetailMobileRsvpBar } from "@/components/events/event-detail-mobile-rsvp-bar";
 import { EventFaqAccordion } from "@/components/events/event-faq-accordion";
 import { EventInfoAside } from "@/components/events/event-info-aside";
 import { EventLocationAside } from "@/components/events/event-location-aside";
@@ -43,6 +45,11 @@ import {
 } from "@/lib/events-data";
 import { eventDetailPath } from "@/lib/events/normalize";
 import { eventLivePath } from "@/lib/live-session/paths";
+import {
+  eventDetailMainMetaOnly,
+  eventDetailSideAside,
+  eventDetailSideLayout,
+} from "@/lib/layout-breakpoints";
 import { cn } from "@/lib/utils";
 
 const TABS: { id: EventDetailTab; label: string }[] = [
@@ -113,8 +120,16 @@ export function EventDetailView({ eventId }: { eventId: string }) {
   const showInPersonTicketAside = isRegistered && inPerson;
   const showVirtualTicketAside = isRegistered && !inPerson;
 
+  const showMobileRsvpBar = !isRegistered;
+
   return (
-    <div className="w-full pb-10 pt-2">
+    <div
+      className={cn(
+        "w-full pb-10 pt-2",
+        showMobileRsvpBar &&
+          "max-[700px]:pb-[calc(0.625rem+3rem+0.5rem)] max-[520px]:pb-11",
+      )}
+    >
       <header className="flex items-center justify-between gap-4">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <Link
@@ -166,12 +181,31 @@ export function EventDetailView({ eventId }: { eventId: string }) {
         sheetTitle="Share Event"
       />
 
-      <div className="mt-5 flex flex-col gap-6 xl:flex-row xl:items-start xl:gap-6">
+      <div className={cn("mt-5", eventDetailSideLayout)}>
         <div className="min-w-0 flex-1">
           <EventDetailHero event={event} />
 
+          <EventDetailMetaBlock
+            event={event}
+            className={cn("mt-5", eventDetailMainMetaOnly)}
+          />
+
+          {(showInPersonTicketAside || showVirtualTicketAside) ? (
+            <div className={cn("mt-5", eventDetailMainMetaOnly)}>
+              {showInPersonTicketAside ? (
+                <EventLocationAside
+                  event={event}
+                  ticket={ticket}
+                  ticketLoading={ticketQuery.isPending}
+                />
+              ) : (
+                <EventVirtualTicketAside event={event} />
+              )}
+            </div>
+          ) : null}
+
           <nav
-            className="mt-6 flex gap-6 overflow-x-auto border-b border-neutral-border [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+            className="mt-6 flex gap-4 overflow-x-auto border-b border-neutral-border [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden min-[701px]:gap-6"
             aria-label="Event sections"
           >
         {TABS.map((t) => {
@@ -359,20 +393,22 @@ export function EventDetailView({ eventId }: { eventId: string }) {
                   </>
                 ) : !isRegistered ? (
                   <p className="max-w-sm text-xs text-neutral-secondary">
-                    RSVP to receive access details before the event starts.
+                    {event.hasLiveRoom
+                      ? "RSVP to receive access details and join the in-app live room when the event starts."
+                      : "RSVP to receive access details before the event starts."}
                   </p>
                 ) : null}
-                {event.hasLiveRoom ? (
+                {event.hasLiveRoom && isRegistered ? (
                   <Button variant="brand" className="mt-4 rounded-full" asChild>
                     <Link href={eventLivePath(event.id, { phase: "waiting" })}>
                       Join live room
                     </Link>
                   </Button>
-                ) : (
+                ) : isRegistered && !event.hasLiveRoom ? (
                   <p className="mt-4 text-xs text-neutral-secondary">
                     In-app live room is not available for this event yet.
                   </p>
-                )}
+                ) : null}
               </div>
             </>
           ) : (
@@ -382,7 +418,7 @@ export function EventDetailView({ eventId }: { eventId: string }) {
           </div>
         </div>
 
-        <aside className="w-full shrink-0 xl:sticky xl:top-3 xl:w-[372px] xl:self-start">
+        <aside className={eventDetailSideAside}>
           {showInPersonTicketAside ? (
             <EventLocationAside
               event={event}
@@ -399,6 +435,13 @@ export function EventDetailView({ eventId }: { eventId: string }) {
           )}
         </aside>
       </div>
+
+      {showMobileRsvpBar ? (
+        <EventDetailMobileRsvpBar
+          event={event}
+          onWaitlist={Boolean(event.isOnWaitlist)}
+        />
+      ) : null}
     </div>
   );
 }
